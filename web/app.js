@@ -4,7 +4,11 @@
 
   var CFG = window.PAINEL_CONFIG;
   var LISTA = [];
-  CFG.colunas.forEach(function (c) { c.forEach(function (id) { if (id !== 'LOGO') { CFG.loterias[id].id = id; LISTA.push(CFG.loterias[id]); } }); });
+  function montarLista() {
+    LISTA = [];
+    CFG.colunas.forEach(function (c) { c.forEach(function (id) { if (id !== 'LOGO') { CFG.loterias[id].id = id; LISTA.push(CFG.loterias[id]); } }); });
+  }
+  montarLista();
   var IN_APP = location.hostname === 'app.local';
   var CACHE_KEY = 'camatti_resultados_v1';
   var W = 1366, H = 768, PAD = 1;
@@ -51,6 +55,15 @@
       if (!r[p]) r[p] = (cid + (cid && uf ? '/' : '') + uf).toUpperCase();
     });
     return r;
+  }
+  // Loteca: os 14 jogos, na ordem do volante
+  function jogos(lista) {
+    var gol = function (v) { return v === null || v === undefined || v === '' ? null : (parseInt(v, 10) || 0); };
+    return (lista || []).slice().sort(function (a, b) { return (a.nuSequencial | 0) - (b.nuSequencial | 0); })
+      .map(function (g, i) {
+        return { n: (g.nuSequencial | 0) || i + 1, t1: limpa(g.nomeEquipeUm).toUpperCase(), t2: limpa(g.nomeEquipeDois).toUpperCase(),
+                 g1: gol(g.nuGolEquipeUm), g2: gol(g.nuGolEquipeDois) };
+      });
   }
   function numero(v) {
     if (typeof v === 'number') return v;
@@ -121,7 +134,8 @@
         }),
         acumulado: !!j.acumulado,
         estimativa: numero(j.valorEstimadoProximoConcurso),
-        locais: locais(j.listaMunicipioUFGanhadores)
+        locais: locais(j.listaMunicipioUFGanhadores),
+        jogos: jogos(j.listaResultadoEquipeEsportiva)
       };
     },
     guidi: function (j) {
@@ -151,7 +165,7 @@
     for (var i = 0; i < d.faixas.length; i++) if (d.faixas[i].ganh > 0 || d.faixas[i].valor > 0) return false;
     return true;
   }
-  function valido(d) { return d && d.concurso > 0 && (d.dezenas.length > 0 || d.ordem.length > 0); }
+  function valido(d) { return d && d.concurso > 0 && (d.dezenas.length > 0 || d.ordem.length > 0 || (d.jogos && d.jogos.length > 0)); }
 
   // Ajustes por modalidade, para qualquer fonte de dados
   function normalizar(lot, d) {
@@ -204,6 +218,7 @@
     var atual = cache[lot.id] && cache[lot.id].d;
     var pedidos = [];
     CFG.fontes.forEach(function (f) {
+      if (lot.somenteFontes && lot.somenteFontes.indexOf(f.tipo) < 0) return; // ex.: a API pública não tem Loteca
       pedidos.push(pedir(f, f.url.replace('{id}', lot.id), lot));
       // se o próximo concurso já devia ter saído, pede ele diretamente pelo número
       if (atual && f.urlConcurso && atrasado(atual)) {
@@ -603,6 +618,27 @@
     }
   }
 
+  // Loteca: "1  PALMEIRAS  1 x 0  ESTUDIANTES  [1]" — a coluna que deu: 1, X (empate) ou 2
+  function linhaJogo(div, lot, d, i, h) {
+    div.innerHTML = '';
+    div.style.fontSize = Math.round(h * 0.78) + 'px';
+    var j = (d.jogos || [])[i];
+    if (!j) return;
+    var placar = j.g1 !== null && j.g2 !== null;
+    var col = !placar ? '' : j.g1 > j.g2 ? '1' : j.g1 < j.g2 ? '2' : 'X';
+    var linha = el('div', 'linha jogo', div);
+    var n = el('span', 'n', linha), t1 = el('span', 't1', linha), pl = el('span', 'pl', linha);
+    var t2 = el('span', 't2', linha), c = el('span', 'col', linha);
+    n.appendChild(document.createTextNode(String(j.n)));
+    t1.appendChild(document.createTextNode(j.t1));
+    t2.appendChild(document.createTextNode(j.t2));
+    if (col === '1') t1.className += ' venceu';
+    if (col === '2') t2.className += ' venceu';
+    pl.appendChild(document.createTextNode(placar ? j.g1 + ' x ' + j.g2 : '-'));
+    if (col) { c.appendChild(document.createTextNode(col)); c.style.background = lot.bola; }
+    else c.style.display = 'none';
+  }
+
   function statusTexto(d, idx) {
     if (rateioPendente(d)) return { t: 'APURANDO PRÊMIOS...', c: 'pend' };
     var f = d.faixas[idx];
@@ -646,6 +682,7 @@
         div.className = 'slot st-' + st.c + (brilha && st.c === 'acum' ? ' pulsa' : '');
       }
       else if ((m = /^faixa(\d+)$/.exec(tipo))) linhaFaixa(div, lot, d, +m[1], s.h);
+      else if ((m = /^jogo(\d+)$/.exec(tipo))) linhaJogo(div, lot, d, +m[1], s.h);
       else if (tipo === 'time') texto(div, 'TIME DO CORAÇÃO: ' + (d.extra || '-'), s.h, 'forte');
       else if (tipo === 'mes') texto(div, 'MÊS DA SORTE: ' + (d.extra || '-').toUpperCase(), s.h, 'forte');
       else if ((m = /^bilhete(\d+)$/.exec(tipo))) {
@@ -788,6 +825,11 @@
   window.iniciarPainel = function (cliente) {
     if (stage) return;
     CLIENTE = cliente || CFG.cliente || {};
+    // "Quadro da Federal" nas Configurações: a lotérica pode mostrar a Loteca no lugar da Federal
+    if (CLIENTE.quadroFederal === 'loteca' && CFG.loterias.loteca) {
+      CFG.colunas = CFG.colunas.map(function (c) { return c.map(function (id) { return id === 'federal' ? 'loteca' : id; }); });
+      montarLista();
+    }
     if (CLIENTE.telaPreta !== undefined) {
       CFG.protecaoTela = CFG.protecaoTela || {};
       CFG.protecaoTela.telaPretaHorario = CLIENTE.telaPreta;
