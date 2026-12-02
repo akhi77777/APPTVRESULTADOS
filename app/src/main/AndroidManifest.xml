@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Para o app instalar as próprias atualizações -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Serviço que traz o painel de volta quando a TV acende -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Funciona em Android TV, TV Box, Fire TV e também em celular/tablet -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -40,6 +43,29 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Ligada pelo app só na hora de escolher a tela inicial: faz o Android perguntar de novo -->
+        <activity
+            android:name=".TelaInicialPainel"
+            android:enabled="false"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".ServicoPainel"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Painel de loteria em tela cheia: reabre o painel quando a tela da TV acende" />
+        </service>
 
         <receiver
             android:name=".BootReceiver"

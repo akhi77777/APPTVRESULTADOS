@@ -78,7 +78,7 @@ window.PAINEL_CONFIG = {
   recarregarDiariamenteAs: '05:00',
 
   // Rodapé "Atualizado às..."
-  mostrarRodape: true,
+  mostrarRodape: false,
 
   // Proteção contra marcas na tela (burn-in)
   protecaoTela: {

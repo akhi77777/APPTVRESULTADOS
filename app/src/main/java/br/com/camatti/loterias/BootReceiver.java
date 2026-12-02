@@ -17,6 +17,9 @@ public class BootReceiver extends BroadcastReceiver {
         // ligou a TV, ou o app acabou de ser atualizado: abre o painel de novo
         if (Intent.ACTION_BOOT_COMPLETED.equals(acao) || acao.endsWith("QUICKBOOT_POWERON")
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(acao)) {
+            // o serviço reabre o painel alguns segundos depois (se a tela inicial da TV cobrir)
+            // e continua rodando para trazer o painel de volta quando a TV sai do modo de espera
+            ServicoPainel.iniciar(context, true);
             Intent abrir = new Intent(context, MainActivity.class);
             abrir.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             try {
