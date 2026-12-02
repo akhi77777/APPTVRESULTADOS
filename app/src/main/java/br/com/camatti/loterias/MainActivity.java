@@ -10,7 +10,6 @@ import android.provider.Settings;
 import android.view.inputmethod.InputMethodManager;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
-import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -69,8 +68,6 @@ public class MainActivity extends Activity {
     private Intent confirmacaoInstalar;     // Android pediu "Instalar": espera alguém apertar OK
     private String ultimoAvisoApk;          // reaplicado se o painel recarregar
     private volatile boolean checagemManual = false; // alguém apertou "Procurar atualização"
-    /** O painel está aparecendo na TV agora? (usado pelo ServicoPainel) */
-    static volatile boolean naTela = false;
 
     /** Mostra/atualiza o aviso de atualização do app no rodapé do painel. */
     private void avisoApk(String estado, String texto) {
@@ -259,51 +256,35 @@ public class MainActivity extends Activity {
         }
 
         /**
-         * Faz o Android perguntar qual tela inicial usar, com "Sempre".
-         * Android 10+: pedido oficial ("definir como app de início"). Antes disso: liga ou desliga uma
-         * segunda tela inicial do app; como a lista de telas iniciais mudou, o Android esquece a escolha
-         * antiga e pergunta de novo ao abrir a "casinha".
+         * Faz o Android perguntar "qual tela inicial usar?" (para escolher o Painel e "Sempre").
+         * Truque: liga por um instante uma segunda "tela inicial" falsa deste app; como a lista de
+         * telas iniciais muda, o Android esquece a escolha antiga e mostra a pergunta de novo.
          */
         @JavascriptInterface
         public String escolherTelaInicial() {
             if (ehTelaInicial()) return "ok";
-            if (Build.VERSION.SDK_INT >= 29) {
-                try {
-                    RoleManager rm = (RoleManager) getSystemService(ROLE_SERVICE);
-                    if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
-                        final Intent pedido = rm.createRequestRoleIntent(RoleManager.ROLE_HOME);
-                        runOnUiThread(new Runnable() {
-                            public void run() {
-                                try { startActivityForResult(pedido, 41); } catch (Exception e) { perguntarTelaInicial(); }
-                            }
-                        });
-                        return "aberto";
-                    }
-                } catch (Exception e) { /* tenta o jeito antigo */ }
-            }
-            return perguntarTelaInicial() ? "aberto" : "semOpcao";
-        }
-    }
-
-    /** Liga/desliga a tela inicial extra e abre a "casinha": o Android mostra a lista com "Sempre". */
-    private boolean perguntarTelaInicial() {
-        try {
             PackageManager pm = getPackageManager();
-            ComponentName extra = new ComponentName(this, TelaInicialPainel.class);
-            boolean ligada = pm.getComponentEnabledSetting(extra) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-            pm.setComponentEnabledSetting(extra, ligada ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                    : PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
-            Intent casa = new Intent(Intent.ACTION_MAIN);
-            casa.addCategory(Intent.CATEGORY_HOME);
-            casa.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(casa);
-            return true;
-        } catch (Exception e) { /* TV sem essa lista: tenta a tela de configurações */ }
-        try {
-            startActivity(new Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            return true;
-        } catch (Exception e) {
-            return false;
+            ComponentName falso = new ComponentName(MainActivity.this, FalsoInicio.class);
+            try {
+                pm.setComponentEnabledSetting(falso, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+                Intent casa = new Intent(Intent.ACTION_MAIN);
+                casa.addCategory(Intent.CATEGORY_HOME);
+                casa.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(casa);
+                return "aberto";
+            } catch (Exception e) {
+                /* tenta a tela de configuração da tela inicial */
+            } finally {
+                try {
+                    pm.setComponentEnabledSetting(falso, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+                } catch (Exception e) { }
+            }
+            try {
+                startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
+                return "aberto";
+            } catch (Exception e) {
+                return "semOpcao";
+            }
         }
     }
 
@@ -327,7 +308,6 @@ public class MainActivity extends Activity {
         handler.postDelayed(verificacaoPeriodica, 20000); // 1ª verificação 20 s depois de abrir
         atualizadorApk = new AtualizadorApk(this, BuildConfig.REPO);
         handler.postDelayed(verificacaoApk, 90000);        // confere se há app novo 1,5 min depois de abrir
-        ServicoPainel.iniciar(this, false);                 // traz o painel de volta quando a TV acende
         tratarStatusInstalacao(getIntent());
     }
 
@@ -587,7 +567,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        naTela = true;
         if (web != null) {
             web.onResume();
             web.resumeTimers();
@@ -598,7 +577,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         // Não pausa os timers: o painel continua atualizando mesmo sem foco
-        naTela = false;
         if (web != null) web.onPause();
         super.onPause();
     }
