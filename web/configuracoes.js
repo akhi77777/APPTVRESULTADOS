@@ -73,21 +73,23 @@
       { tipo: 'opcao', id: 'fundo', rotulo: 'Fundo animado', valores: ['luzes', 'bolhas', 'raios', 'respirar', 'reflexo', 'aleatorio', 'nenhum'],
         textos: ['Luzes suaves', 'Bolinhas subindo', 'Raios girando', 'Azul pulsando', 'Reflexo passando', 'Aleatório (troca a cada 10 min)', 'Parado'] },
       { tipo: 'opcao', id: 'telaPreta', rotulo: 'Tela preta à noite', valores: HORARIOS, textos: HORARIOS.map(textoHorario) }
-    ].concat(app && app.abrirSozinho ? [{ tipo: 'sozinho', id: 'sozinho', rotulo: 'Abrir sozinho ao ligar a TV' }] : []);
+    ].concat(app && app.abrirSozinho ? [{ tipo: 'sozinho', id: 'sozinho', rotulo: 'Abrir sozinho ao ligar a TV' }] : [])
+     .concat(app && app.ehTelaInicial ? [{ tipo: 'sozinho', id: 'telaInicial', rotulo: 'Painel como tela inicial (TV Box)' }] : []);
   }
 
   /* "Abrir sozinho ao ligar a TV": o Android só deixa com a permissão "sobrepor a outros apps" */
-  var semOpcaoSozinho = false;
-  function textoSozinho() {
+  /* "Painel como tela inicial": a TV Box abre o painel sempre que liga ou que se aperta a "casinha" */
+  var semOpcao = {};
+  function textoSozinho(it) {
     var ligado = false;
-    try { ligado = app.abrirSozinho(); } catch (e) {}
+    try { ligado = it.id === 'telaInicial' ? app.ehTelaInicial() : app.abrirSozinho(); } catch (e) {}
     if (ligado) return 'Ligado ✓';
-    return semOpcaoSozinho ? 'Esta TV não tem essa opção' : 'Desligado — aperte OK para ligar';
+    return semOpcao[it.id] ? 'Esta TV não tem essa opção' : 'Desligado — aperte OK para ligar';
   }
   function liberarSozinho(it) {
     var r = '';
-    try { r = app.liberarAbrirSozinho(); } catch (e) {}
-    if (r === 'semOpcao') semOpcaoSozinho = true;
+    try { r = it.id === 'telaInicial' ? app.escolherTelaInicial() : app.liberarAbrirSozinho(); } catch (e) {}
+    if (r === 'semOpcao') semOpcao[it.id] = true;
     desenharValor(it);
   }
   // ao voltar da tela de permissão do Android, mostra se ficou ligado
@@ -112,7 +114,7 @@
     } else if (it.tipo === 'opcao') {
       el('span', null, it.valorEl, it.textos[valorOpcao(it)]);
     } else if (it.tipo === 'sozinho') {
-      el('span', null, it.valorEl, textoSozinho());
+      el('span', null, it.valorEl, textoSozinho(it));
     }
   }
 
