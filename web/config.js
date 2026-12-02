@@ -141,6 +141,16 @@ window.PAINEL_CONFIG = {
                'bilhete0', 'premio0', 'flex', 'bilhete1', 'premio1', 'flex', 'bilhete2', 'premio2', 'flex',
                'bilhete3', 'premio3', 'flex', 'bilhete4', 'premio4']
     },
+    // Loteca: aparece no lugar da Federal quando a lotérica escolhe "Quadro da Federal: Loteca" nas Configurações da TV
+    loteca: {
+      nome: 'loteca', cabecalho: '#d1202a', corpo: '#e5484d', bola: '#b3141c', texto: '#9c1219',
+      somenteFontes: ['caixa'],   // a API pública reserva não tem a Loteca
+      rotulos: ['14 ACERTOS', '13 ACERTOS'],
+      linhas: ['concurso|data', 'proximo',
+               'jogo0', 'jogo1', 'jogo2', 'jogo3', 'jogo4', 'jogo5', 'jogo6',
+               'jogo7', 'jogo8', 'jogo9', 'jogo10', 'jogo11', 'jogo12', 'jogo13',
+               'status', 'faixa0', 'faixa1', 'flex', 'estimativa']
+    },
     lotomania: {
       nome: 'lotomania', cabecalho: '#f9951b', corpo: '#d9964f', bola: '#f78100', texto: '#9a5a12', brilho: '#ffffff', colunas: 5,
       rotulos: ['20 ACERTOS', '19 ACERTOS', '18 ACERTOS', '17 ACERTOS', '16 ACERTOS', '15 ACERTOS', '0 ACERTOS'],
