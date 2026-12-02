@@ -79,6 +79,15 @@ html, body {
 .linha .g.zero { opacity: 0.75; }
 .linha .v { font-weight: 800; text-align: right; }
 
+/* Loteca: um jogo por linha (nº, time 1, placar, time 2 e a coluna que deu: 1, X ou 2) */
+.linha.jogo .n { font-weight: 800; min-width: 1.5em; text-align: left; }
+.linha.jogo .t1, .linha.jogo .t2 { -webkit-flex: 1 0 0px; flex: 1 0 0px; font-weight: 400; }
+.linha.jogo .t1 { text-align: right; }
+.linha.jogo .t2 { text-align: left; }
+.linha.jogo .venceu { font-weight: 800; }
+.linha.jogo .pl { font-weight: 800; padding: 0 0.45em; }
+.linha.jogo .col { margin-left: 0.4em; min-width: 1.4em; text-align: center; color: #fff; border-radius: 0.3em; font-weight: 800; padding: 0.1em 0; }
+
 /* status */
 .st-acum { color: #d0021b !important; }
 .st-ganhou { color: #0a8a2a !important; }
