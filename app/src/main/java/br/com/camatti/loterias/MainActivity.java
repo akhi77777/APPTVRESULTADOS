@@ -10,6 +10,8 @@ import android.provider.Settings;
 import android.view.inputmethod.InputMethodManager;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import org.json.JSONObject;
 import android.webkit.JavascriptInterface;
 import android.view.KeyEvent;
@@ -237,6 +239,37 @@ public class MainActivity extends Activity {
                 } catch (Exception e) { /* tenta a próxima */ }
             }
             return "semOpcao";
+        }
+
+        /** O painel é a "tela inicial" (launcher) padrão? Então a TV Box sempre liga direto nele. */
+        @JavascriptInterface
+        public boolean ehTelaInicial() {
+            try {
+                Intent casa = new Intent(Intent.ACTION_MAIN);
+                casa.addCategory(Intent.CATEGORY_HOME);
+                ResolveInfo r = getPackageManager().resolveActivity(casa, PackageManager.MATCH_DEFAULT_ONLY);
+                return r != null && r.activityInfo != null && getPackageName().equals(r.activityInfo.packageName);
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Abre a escolha da tela inicial do Android (ou a pergunta "qual app usar?" da casinha). */
+        @JavascriptInterface
+        public String escolherTelaInicial() {
+            if (ehTelaInicial()) return "ok";
+            try {
+                startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
+                return "aberto";
+            } catch (Exception e) { /* TV Box sem essa tela: tenta a pergunta da casinha */ }
+            try {
+                Intent casa = new Intent(Intent.ACTION_MAIN);
+                casa.addCategory(Intent.CATEGORY_HOME);
+                startActivity(Intent.createChooser(casa, "Escolha a tela inicial"));
+                return "aberto";
+            } catch (Exception e) {
+                return "semOpcao";
+            }
         }
     }
 
