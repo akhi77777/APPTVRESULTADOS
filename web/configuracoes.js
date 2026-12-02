@@ -68,6 +68,7 @@
       { tipo: 'fonte', id: 'fonte', rotulo: 'Fonte da tabela' },
       { tipo: 'fonte', id: 'fonteTitulos', rotulo: 'Fonte dos títulos' },
       { tipo: 'opcao', id: 'logoCaixa', rotulo: 'Logo "loterias CAIXA"', valores: [true, false], textos: ['Mostrar', 'Esconder'] },
+      { tipo: 'opcao', id: 'quadroFederal', rotulo: 'Quadro da Federal', valores: ['federal', 'loteca'], textos: ['Federal', 'Loteca'] },
       { tipo: 'opcao', id: 'brilho', rotulo: 'Brilho nas acumuladas', valores: [true, false], textos: ['Ligado', 'Desligado'] },
       { tipo: 'opcao', id: 'reflexo', rotulo: 'Reflexo nos cards', valores: [true, false], textos: ['Ligado', 'Desligado'] },
       { tipo: 'opcao', id: 'fundo', rotulo: 'Fundo animado', valores: ['luzes', 'bolhas', 'raios', 'respirar', 'reflexo', 'aleatorio', 'nenhum'],
