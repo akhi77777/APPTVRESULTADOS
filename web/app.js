@@ -134,6 +134,7 @@
         }),
         acumulado: !!j.acumulado,
         estimativa: numero(j.valorEstimadoProximoConcurso),
+        acumuladoProx: numero(j.valorAcumuladoProximoConcurso),
         locais: locais(j.listaMunicipioUFGanhadores),
         jogos: jogos(j.listaResultadoEquipeEsportiva)
       };
@@ -161,6 +162,7 @@
   };
 
   function rateioPendente(d) {
+    if (d.semGanhador) return false;
     if (!d.faixas || !d.faixas.length) return true;
     for (var i = 0; i < d.faixas.length; i++) if (d.faixas[i].ganh > 0 || d.faixas[i].valor > 0) return false;
     return true;
@@ -169,6 +171,12 @@
 
   // Ajustes por modalidade, para qualquer fonte de dados
   function normalizar(lot, d) {
+    if (lot.id === 'loteca' && d.acumuladoProx > 0 && rateioPendente(d)) {
+      // Loteca sem nenhum acertador (14 e 13): a Caixa publica as faixas zeradas e o prêmio
+      // vai para o "acumulado próximo concurso". Não é rateio pendente: é ACUMULOU.
+      d.semGanhador = true;
+      d.acumulado = true;
+    }
     if (lot.id === 'supersete') {
       // Super Sete: cada número é uma COLUNA (1ª a 7ª). A ordem certa é a do sorteio;
       // a lista "listaDezenas" pode vir em ordem crescente, o que embaralha as colunas.
