@@ -255,6 +255,7 @@
     var t = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
     stage.style.webkitTransform = t;
     stage.style.transform = t;
+    atualizarFoco();
   }
 
   /* ---------- geometria: a "máscara" desenhada sobre uma grade ---------- */
@@ -390,12 +391,8 @@
 
   /* ---------- bloco central: nome da lotérica + logo "loterias CAIXA" ---------- */
   function montarCentro(x, y, w, h) {
-    centroFx = document.createElement('div'); // efeito do fundo atrás do nome (embaixo de tudo do painel)
-    centroFx.className = 'f-centro';
-    centroFx.style.left = x + 'px'; centroFx.style.top = y + 'px'; centroFx.style.width = w + 'px'; centroFx.style.height = h + 'px';
-    stage.insertBefore(centroFx, stage.firstChild);
-    desenharCentroFx(fundoAtual);
     var c = el('div', 'centro', stage);
+    centroEl = c;
     c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.width = w + 'px'; c.style.height = h + 'px';
     var linhas = String(CLIENTE.nome || '').split(/\n|\|/);
     var temSub = !!CLIENTE.subtitulo, temCaixa = CLIENTE.logoCaixa !== false;
@@ -507,7 +504,7 @@
   function sorteio(i) { var x = Math.sin(i * 12.9898 + 1) * 43758.5453; return x - Math.floor(x); } // sempre igual
   function svgRaios(forte) {
     var s = '<svg viewBox="-100 -100 200 200" preserveAspectRatio="none"><defs><radialGradient id="gr' + (forte ? 'c' : '') + '">' +
-      '<stop offset="0" stop-color="#fff" stop-opacity="' + (forte ? 0.6 : 0.36) + '"/><stop offset="0.6" stop-color="#fff" stop-opacity="' + (forte ? 0.2 : 0.1) + '"/>' +
+      '<stop offset="0" stop-color="#fff" stop-opacity="' + (forte ? 0.6 : 0.5) + '"/><stop offset="0.6" stop-color="#fff" stop-opacity="' + (forte ? 0.2 : 0.16) + '"/>' +
       '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><g fill="url(#gr' + (forte ? 'c' : '') + ')">';
     for (var i = 0; i < 18; i++) {
       var a1 = i * 20 * Math.PI / 180, a2 = (i * 20 + 9) * Math.PI / 180;
@@ -520,47 +517,42 @@
     fundoAtual = tipo;
     fundoEl.innerHTML = '';
     var i, b, t, dur;
-    if (tipo === 'luzes') for (i = 0; i < 3; i++) el('div', 'f-luz f-luz' + i, fundoEl);
-    else if (tipo === 'bolhas') for (i = 0; i < 22; i++) {
+    if (tipo === 'luzes') {
+      for (i = 0; i < 3; i++) el('div', 'f-luz f-luz' + i, fundoEl);
+      b = el('div', 'f-luz f-luz3', fundoEl); // uma luz que gira em volta do nome da lotérica, ligada às outras
+      b.style.left = focoX + '%'; b.style.top = focoY + '%';
+    }
+    else if (tipo === 'bolhas') for (i = 0; i < 26; i++) {
       b = el('div', 'f-bola', fundoEl);
       t = 4 + sorteio(i) * 8; dur = 16 + sorteio(i + 50) * 18;
       b.style.width = t + 'vh'; b.style.height = t + 'vh';
-      b.style.left = (sorteio(i + 99) * 96) + '%';
+      b.style.left = ((i + sorteio(i + 99)) / 26 * 98) + '%'; // espalhadas pela tela toda, centro incluído
       b.style.webkitAnimationDuration = b.style.animationDuration = dur.toFixed(1) + 's';
       b.style.webkitAnimationDelay = b.style.animationDelay = (-sorteio(i + 7) * dur).toFixed(1) + 's';
     }
-    else if (tipo === 'raios') el('div', 'f-raios', fundoEl).innerHTML = svgRaios();
-    else if (tipo === 'respirar') el('div', 'f-respira', fundoEl);
+    else if (tipo === 'raios') { // os raios saem de trás do nome da lotérica e vão até as bordas
+      b = el('div', 'f-raios', fundoEl); b.innerHTML = svgRaios();
+      b.style.left = focoX + '%'; b.style.top = focoY + '%';
+    }
+    else if (tipo === 'respirar') { // o clarão nasce atrás do nome e se espalha pela tela
+      b = el('div', 'f-respira', fundoEl);
+      b.style.background = 'radial-gradient(ellipse at ' + focoX.toFixed(1) + '% ' + focoY.toFixed(1) + '%, ' +
+        'rgba(90, 210, 255, 0.85) 0%, rgba(90, 210, 255, 0.3) 45%, rgba(90, 210, 255, 0) 80%)';
+    }
     else if (tipo === 'reflexo') el('div', 'f-reflexo', fundoEl);
-    desenharCentroFx(tipo);
   }
 
-  /* o efeito também aparece no centro da tela, atrás do nome da lotérica */
-  var centroFx = null;
-  function desenharCentroFx(tipo) {
-    if (!centroFx) return;
-    centroFx.innerHTML = '';
-    if (!tipo || tipo === 'nenhum') return;
-    var i, b, t, dur;
-    el('div', 'fc-halo', centroFx);
-    if (tipo === 'bolhas') for (i = 0; i < 8; i++) {
-      b = el('div', 'fc-bola', centroFx);
-      t = 14 + sorteio(i + 300) * 22; dur = 7 + sorteio(i + 350) * 6;
-      b.style.width = t + 'px'; b.style.height = t + 'px';
-      b.style.left = (sorteio(i + 400) * 92) + '%';
-      b.style.webkitAnimationDuration = b.style.animationDuration = dur.toFixed(1) + 's';
-      b.style.webkitAnimationDelay = b.style.animationDelay = (-sorteio(i + 450) * dur).toFixed(1) + 's';
-    }
-    else if (tipo === 'raios') el('div', 'fc-raios', centroFx).innerHTML = svgRaios(true);
-    else if (tipo === 'reflexo') el('div', 'fc-reflexo', centroFx);
-    for (i = 0; i < 10; i++) { // estrelinhas piscando
-      b = el('div', 'fc-brilho', centroFx);
-      t = 6 + sorteio(i + 500) * 6;
-      b.style.width = t + 'px'; b.style.height = t + 'px';
-      b.style.left = (4 + sorteio(i + 550) * 92) + '%'; b.style.top = (6 + sorteio(i + 600) * 88) + '%';
-      b.style.webkitAnimationDelay = b.style.animationDelay = (-sorteio(i + 650) * 2.6).toFixed(1) + 's';
-    }
+  /* "foco" do fundo = o centro do bloco do nome da lotérica, em % da tela */
+  var focoX = 50, focoY = 50, centroEl = null;
+  function atualizarFoco() {
+    if (!centroEl || !fundoEl || !window.innerWidth) return;
+    var r = centroEl.getBoundingClientRect();
+    var x = (r.left + r.width / 2) / window.innerWidth * 100, y = (r.top + r.height / 2) / window.innerHeight * 100;
+    if (Math.abs(x - focoX) < 2 && Math.abs(y - focoY) < 2) return; // o deslocamento contra marcas não redesenha
+    focoX = x; focoY = y;
+    if (fundoAtual) desenharFundo(fundoAtual);
   }
+
   // "Aleatório": sorteia um fundo e troca por outro a cada 10 minutos, apagando e acendendo devagar
   var FUNDOS = ['luzes', 'bolhas', 'raios', 'respirar', 'reflexo'], fundoAtual = '', tFundo = null, vezFundo = 0;
   window.trocarFundo = function (tipo) {
