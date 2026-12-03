@@ -151,6 +151,9 @@ html, body {
 }
 .f-luz0 { left: 15%; top: 20%; -webkit-animation: vagar0 23s ease-in-out infinite alternate; animation: vagar0 23s ease-in-out infinite alternate; }
 .f-luz1 { left: 85%; top: 80%; -webkit-animation: vagar1 31s ease-in-out infinite alternate; animation: vagar1 31s ease-in-out infinite alternate; }
+.f-luz3 { -webkit-animation: orbita 26s linear infinite; animation: orbita 26s linear infinite; }
+@-webkit-keyframes orbita { 0% { -webkit-transform: translate(-18vw, 0); } 25% { -webkit-transform: translate(0, -22vh); } 50% { -webkit-transform: translate(18vw, 0); } 75% { -webkit-transform: translate(0, 22vh); } 100% { -webkit-transform: translate(-18vw, 0); } }
+@keyframes orbita { 0% { transform: translate(-18vw, 0); } 25% { transform: translate(0, -22vh); } 50% { transform: translate(18vw, 0); } 75% { transform: translate(0, 22vh); } 100% { transform: translate(-18vw, 0); } }
 .f-luz2 { left: 60%; top: 10%; -webkit-animation: vagar2 37s ease-in-out infinite alternate; animation: vagar2 37s ease-in-out infinite alternate;
   background: radial-gradient(circle, rgba(200, 175, 255, 0.55) 0%, rgba(200, 175, 255, 0.18) 40%, rgba(200, 175, 255, 0) 70%); }
 @-webkit-keyframes vagar0 { 0% { -webkit-transform: translate(0, 0); } 50% { -webkit-transform: translate(40vw, 35vh); } 100% { -webkit-transform: translate(10vw, 60vh); } }
@@ -274,39 +277,3 @@ html, body {
 }
 .atualiz.confirmar { background: #ffd200; color: #0b2f6b; }
 
-/* efeito do fundo também no centro da tela, atrás do nome da lotérica */
-.f-centro { position: absolute; overflow: hidden; border-radius: 22px; pointer-events: none; }
-.f-centro > div { position: absolute; will-change: transform, opacity; }
-.fc-halo {
-  left: -15%; top: -25%; right: -15%; bottom: -25%;
-  background: radial-gradient(ellipse at 50% 50%, rgba(150, 228, 255, 0.6) 0%, rgba(150, 228, 255, 0.2) 40%, rgba(150, 228, 255, 0) 70%);
-  -webkit-animation: respirar 3.2s ease-in-out infinite alternate; animation: respirar 3.2s ease-in-out infinite alternate;
-}
-.fc-bola {
-  bottom: -40px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0.28) 30%, rgba(255,255,255,0.1) 62%, rgba(255,255,255,0) 71%);
-  -webkit-animation: subirCentro 9s linear infinite; animation: subirCentro 9s linear infinite;
-}
-@-webkit-keyframes subirCentro { from { -webkit-transform: translateY(0); } to { -webkit-transform: translateY(-440px); } }
-@keyframes subirCentro { from { transform: translateY(0); } to { transform: translateY(-440px); } }
-.fc-raios {
-  left: 50%; top: 50%; width: 560px; height: 560px; margin: -280px 0 0 -280px;
-  -webkit-animation: girar 40s linear infinite; animation: girar 40s linear infinite;
-}
-.fc-raios svg { width: 100%; height: 100%; display: block; }
-.fc-reflexo {
-  top: -30%; bottom: -30%; left: 0; width: 30%;
-  background: -webkit-linear-gradient(left, rgba(255,255,255,0) 0%, rgba(255,255,255,0.2) 40%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0.2) 60%, rgba(255,255,255,0) 100%);
-  background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.2) 40%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0.2) 60%, rgba(255,255,255,0) 100%);
-  -webkit-transform: translateX(-150%) skewX(-20deg); transform: translateX(-150%) skewX(-20deg);
-  -webkit-animation: reflexoCentro 6s ease-in-out infinite; animation: reflexoCentro 6s ease-in-out infinite;
-}
-@-webkit-keyframes reflexoCentro { 0% { -webkit-transform: translateX(-150%) skewX(-20deg); } 50% { -webkit-transform: translateX(450%) skewX(-20deg); } 100% { -webkit-transform: translateX(450%) skewX(-20deg); } }
-@keyframes reflexoCentro { 0% { transform: translateX(-150%) skewX(-20deg); } 50% { transform: translateX(450%) skewX(-20deg); } 100% { transform: translateX(450%) skewX(-20deg); } }
-.fc-brilho {
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffffff 0%, rgba(255,255,255,0.85) 25%, rgba(255,255,255,0) 70%);
-  -webkit-animation: piscarBrilho 2.6s ease-in-out infinite; animation: piscarBrilho 2.6s ease-in-out infinite;
-}
-@-webkit-keyframes piscarBrilho { 0%, 100% { opacity: 0; -webkit-transform: scale(0.4); } 50% { opacity: 1; -webkit-transform: scale(1.7); } }
-@keyframes piscarBrilho { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1.7); } }
