@@ -50,10 +50,28 @@ class AtualizadorApk {
         rodando = true;
         new Thread(new Runnable() {
             public void run() {
-                try { verificarAgora(ouvinte); } catch (Throwable t) { ouvinte.falhou(t.getClass().getSimpleName()); }
+                try {
+                    try { verificarAgora(ouvinte); }
+                    catch (java.net.UnknownHostException primeira) {
+                        // a internet às vezes demora a achar o endereço (DNS): tenta de novo uma vez
+                        Thread.sleep(20000);
+                        verificarAgora(ouvinte);
+                    }
+                } catch (Throwable t) { ouvinte.falhou(motivo(t)); }
                 finally { rodando = false; }
             }
         }, "atualizador-apk").start();
+    }
+
+    /** Explica o erro em português; no de endereço, diz qual site a TV não achou. */
+    private static String motivo(Throwable t) {
+        if (t instanceof java.net.UnknownHostException) {
+            String m = String.valueOf(t.getMessage());
+            java.util.regex.Matcher h = java.util.regex.Pattern.compile("\"([^\"]+)\"").matcher(m);
+            return "a TV não achou o site " + (h.find() ? h.group(1) : "do GitHub") + " — confira a internet ou o DNS da rede";
+        }
+        if (t instanceof java.net.SocketTimeoutException) return "a internet demorou demais para responder";
+        return t.getClass().getSimpleName();
     }
 
     private void verificarAgora(Ouvinte ouvinte) throws Exception {
