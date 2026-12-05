@@ -458,27 +458,42 @@
     return 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(nome).replace(/%20/g, '+') +
       (pesos ? ':wght@' + pesos : '') + '&display=swap';
   }
-  function baixarTexto(url) {
+  function baixarTexto(url, viaApp) {
     return new Promise(function (ok, falha) {
       var x = new XMLHttpRequest();
-      x.open('GET', IN_APP ? '/cache?u=' + encodeURIComponent(url) : url, true);
+      x.open('GET', viaApp ? '/cache?u=' + encodeURIComponent(url) : url, true);
       x.timeout = 20000;
       x.onload = function () { x.status === 200 ? ok(x.responseText) : falha(new Error('HTTP ' + x.status)); };
       x.onerror = x.ontimeout = function () { falha(new Error('rede')); };
       x.send();
     });
   }
+  // Baixa a fonte e só diz "pronta" (true) quando ela realmente carregou na tela.
+  // No app: primeiro pela cópia guardada na TV; se falhar, direto do Google. false = não deu.
+  var fontesPedidas = {};
   function carregarFonte(nome) {
-    if (!nome || SISTEMA.indexOf(nome) >= 0) return Promise.resolve();
-    // tenta com negrito; se a fonte não tiver esses pesos, pega a versão simples
-    return baixarTexto(urlFonte(nome, '400;700')).then(null, function () { return baixarTexto(urlFonte(nome)); })
-      .then(function (css) {
-        if (IN_APP) css = css.replace(/url\((https:\/\/fonts\.gstatic\.com[^)]+)\)/g, function (m, u) {
-          return 'url(/cache?u=' + encodeURIComponent(u) + ')';
+    if (!nome || SISTEMA.indexOf(nome) >= 0) return Promise.resolve(true);
+    if (fontesPedidas[nome]) return fontesPedidas[nome];
+    var tentar = function (viaApp) {
+      // tenta com negrito; se a fonte não tiver esses pesos, pega a versão simples
+      return baixarTexto(urlFonte(nome, '400;700'), viaApp).then(null, function () { return baixarTexto(urlFonte(nome), viaApp); })
+        .then(function (css) {
+          if (viaApp) css = css.replace(/url\((https:\/\/fonts\.gstatic\.com[^)]+)\)/g, function (m, u) {
+            return 'url(/cache?u=' + encodeURIComponent(u) + ')';
+          });
+          var st = el('style', null, document.head);
+          st.appendChild(document.createTextNode(css));
+          if (!document.fonts || !document.fonts.load) return true;
+          return document.fonts.load("20px '" + nome.replace(/'/g, '') + "'").then(function (f) {
+            if (!f || !f.length) throw new Error('fonte não carregou');
+            return true;
+          });
         });
-        var st = el('style', null, document.head);
-        st.appendChild(document.createTextNode(css));
-      }).then(null, function () { /* sem internet e sem cópia: usa a fonte padrão */ });
+    };
+    var p = tentar(IN_APP).then(null, function () { return IN_APP ? tentar(false) : Promise.reject(new Error('falhou')); })
+      .then(null, function () { delete fontesPedidas[nome]; return false; }); // sem internet: fica a fonte padrão
+    fontesPedidas[nome] = p;
+    return p;
   }
   function familia(nome, reserva) {
     return nome ? "'" + nome.replace(/'/g, '') + "', " + reserva : reserva;
