@@ -222,6 +222,28 @@ public class MainActivity extends Activity {
             return true;
         }
 
+        /** Desfaz o "painel como tela inicial": volta para a tela inicial normal da TV Box. */
+        @JavascriptInterface
+        public String sairDaTelaInicial() {
+            if (!ehTelaInicial()) return "ok";
+            Intent[] telas = Build.VERSION.SDK_INT >= 29
+                ? new Intent[] { new Intent(Settings.ACTION_HOME_SETTINGS),
+                    new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())) }
+                : new Intent[0];
+            for (Intent t : telas) {
+                try { startActivity(t.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return "aberto"; } catch (Exception e) { }
+            }
+            // Android até 9: muda a lista de telas iniciais e aperta a "casinha"; o Android pergunta de novo
+            if (perguntarTelaInicial()) return "aberto";
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return "aberto";
+            } catch (Exception e) { }
+            try { startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return "aberto"; } catch (Exception e) { }
+            return "semOpcao";
+        }
+
         /** O app pode abrir sozinho quando a TV liga? (Android 10+ exige "sobrepor a outros apps") */
         @JavascriptInterface
         public boolean abrirSozinho() {
