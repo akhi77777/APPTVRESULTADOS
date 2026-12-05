@@ -122,7 +122,16 @@
       var nome = rascunho[it.id] || FONTES[0];
       var s = el('span', 'cfg-amostra', it.valorEl, nome);
       s.style.fontFamily = "'" + nome + "', sans-serif";
-      if (window.carregarFonte) window.carregarFonte(nome);
+      if (window.carregarFonte) {
+        // mostra se a fonte já baixou, para a lotérica saber se vai aparecer na tela
+        var est = el('span', 'cfg-estado', it.valorEl, ' baixando…');
+        var p = window.carregarFonte(nome);
+        if (p && p.then) p.then(function (ok) {
+          if (rascunho && (rascunho[it.id] || FONTES[0]) !== nome) return; // já trocou de fonte
+          est.textContent = ok === false ? ' — não baixou, confira a internet' : '';
+        });
+        else est.textContent = '';
+      }
     } else if (it.tipo === 'opcao') {
       el('span', null, it.valorEl, it.textos[valorOpcao(it)]);
     } else if (it.tipo === 'sozinho') {
