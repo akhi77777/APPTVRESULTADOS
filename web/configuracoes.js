@@ -84,7 +84,7 @@
   function textoSozinho(it) {
     var ligado = false;
     try { ligado = it.id === 'telaInicial' ? app.ehTelaInicial() : app.abrirSozinho(); } catch (e) {}
-    if (ligado) return 'Ligado ✓';
+    if (ligado) return it.id === 'telaInicial' && app.sairDaTelaInicial ? 'Ligado ✓ — aperte OK para voltar à tela inicial da TV' : 'Ligado ✓';
     if (semOpcao[it.id]) return it.id === 'telaInicial' ? 'Esta TV não deixa trocar — use "Abrir sozinho"' : 'Esta TV não tem essa opção';
     if (it.id === 'telaInicial' && tentativas.telaInicial) return 'Escolha o Painel e "Sempre" — aperte OK de novo';
     return 'Desligado — aperte OK para ligar';
@@ -92,9 +92,11 @@
   var tentativas = {};
   function liberarSozinho(it) {
     var r = '';
-    try { r = it.id === 'telaInicial' ? app.escolherTelaInicial() : app.liberarAbrirSozinho(); } catch (e) {}
+    var eraInicial = false;
+    try { eraInicial = it.id === 'telaInicial' && app.ehTelaInicial(); } catch (e) {}
+    try { r = it.id === 'telaInicial' ? (eraInicial && app.sairDaTelaInicial ? app.sairDaTelaInicial() : app.escolherTelaInicial()) : app.liberarAbrirSozinho(); } catch (e) {}
     if (r === 'semOpcao') semOpcao[it.id] = true;
-    if (r === 'aberto') tentativas[it.id] = (tentativas[it.id] || 0) + 1;
+    if (r === 'aberto' && !eraInicial) tentativas[it.id] = (tentativas[it.id] || 0) + 1;
     desenharValor(it);
   }
   // ao voltar da tela de permissão do Android, mostra se ficou ligado
