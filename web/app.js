@@ -18,7 +18,7 @@
   var cards = {};
   var estado = { ocupado: false, timer: null, proxima: null, ultimaOk: null, falhas: 0, carregadoEm: new Date() };
   try { var ok0 = +localStorage.getItem(CACHE_KEY + '_ok'); if (ok0) estado.ultimaOk = new Date(ok0); } catch (e) {}
-  var stage, rodape, aviso, cortina, desloc = { x: 0, y: 0 };
+  var stage, rodape, semNet, aviso, cortina, desloc = { x: 0, y: 0 };
   var CLIENTE = {};   // nome no centro, fontes etc. (config.js + o que a lotérica escolheu na TV)
   var nomeCentro = null;
 
@@ -615,6 +615,8 @@
     rodape = el('div', 'rodape', stage);
     rodape.style.top = (H - g.base + 4) + 'px';
     if (!CFG.mostrarRodape) rodape.style.display = 'none';
+    semNet = el('div', 'sem-net', stage); // aviso que só aparece quando a TV fica sem internet
+    semNet.style.top = (H - g.base + 2) + 'px';
     aviso = el('div', 'aviso', document.body);
     cortina = el('div', 'cortina', document.body);
   }
@@ -768,6 +770,19 @@
     if (estado.proxima) t += '  •  próxima busca ' + hhmm(estado.proxima);
     rodape.innerHTML = '';
     rodape.appendChild(document.createTextNode(t));
+    avisoSemInternet();
+  }
+
+  // Nenhuma loteria respondeu na última busca = a TV está sem internet. Some sozinho quando voltar.
+  function avisoSemInternet() {
+    if (!semNet) return;
+    var sem = estado.falhas >= LISTA.length;
+    semNet.style.display = sem ? 'block' : 'none';
+    if (!sem) return;
+    var u = estado.ultimaOk, desde = !u ? '' : ' DESDE ' + (u.toDateString() === new Date().toDateString() ? '' :
+      u.getDate() + '/' + (u.getMonth() + 1) + ' ') + hhmm(u);
+    semNet.innerHTML = '';
+    semNet.appendChild(document.createTextNode('SEM INTERNET' + desde + ' • MOSTRANDO OS ÚLTIMOS RESULTADOS SALVOS'));
   }
 
   function mostrarAviso(t) {
@@ -794,6 +809,7 @@
   function agendar() {
     clearTimeout(estado.timer);
     var min = (emPico() || algumAtrasado()) ? CFG.intervaloPicoMin : CFG.intervaloNormalMin;
+    if (estado.falhas >= LISTA.length) min = Math.min(min, 2); // sem internet: tenta de novo a cada 2 min
     estado.proxima = new Date(Date.now() + min * 60000);
     estado.timer = setTimeout(atualizarTudo, min * 60000);
     atualizarRodape();
