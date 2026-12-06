@@ -616,7 +616,8 @@
     rodape.style.top = (H - g.base + 4) + 'px';
     if (!CFG.mostrarRodape) rodape.style.display = 'none';
     semNet = el('div', 'sem-net', stage); // aviso que só aparece quando a TV fica sem internet
-    semNet.style.top = (H - g.base + 2) + 'px';
+    semNet.style.top = (H - g.base + 6) + 'px';
+    semNet.style.right = g.margem + 'px';
     aviso = el('div', 'aviso', document.body);
     cortina = el('div', 'cortina', document.body);
   }
@@ -779,10 +780,10 @@
     var sem = estado.falhas >= LISTA.length;
     semNet.style.display = sem ? 'block' : 'none';
     if (!sem) return;
-    var u = estado.ultimaOk, desde = !u ? '' : ' DESDE ' + (u.toDateString() === new Date().toDateString() ? '' :
+    var u = estado.ultimaOk, desde = !u ? '' : ' · ' + (u.toDateString() === new Date().toDateString() ? '' :
       u.getDate() + '/' + (u.getMonth() + 1) + ' ') + hhmm(u);
     semNet.innerHTML = '';
-    semNet.appendChild(document.createTextNode('SEM INTERNET' + desde + ' • MOSTRANDO OS ÚLTIMOS RESULTADOS SALVOS'));
+    semNet.appendChild(document.createTextNode('sem internet' + desde));
   }
 
   function mostrarAviso(t) {
