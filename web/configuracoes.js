@@ -75,13 +75,16 @@
         textos: ['Luzes suaves', 'Bolinhas subindo', 'Raios girando', 'Azul pulsando', 'Reflexo passando', 'Aleatório (troca a cada 10 min)', 'Parado'] },
       { tipo: 'opcao', id: 'telaPreta', rotulo: 'Tela preta à noite', valores: HORARIOS, textos: HORARIOS.map(textoHorario) }
     ].concat(app && app.abrirSozinho ? [{ tipo: 'sozinho', id: 'sozinho', rotulo: 'Abrir sozinho ao ligar a TV' }] : [])
-     .concat(app && app.ehTelaInicial ? [{ tipo: 'sozinho', id: 'telaInicial', rotulo: 'Painel como tela inicial (TV Box)' }] : []);
+     .concat(app && app.ehTelaInicial ? [{ tipo: 'sozinho', id: 'telaInicial', rotulo: 'Painel como tela inicial (TV Box)' }] : [])
+      .concat(app && app.abrirAjustes ? [{ tipo: 'sozinho', id: 'wifi', rotulo: 'Internet da TV (Wi-Fi / cabo)' },
+        { tipo: 'sozinho', id: 'tv', rotulo: 'Configurações da TV Box' }] : []);
   }
 
   /* "Abrir sozinho ao ligar a TV": o Android só deixa com a permissão "sobrepor a outros apps" */
   /* "Painel como tela inicial": a TV Box abre o painel sempre que liga ou que se aperta a "casinha" */
   var semOpcao = {};
   function textoSozinho(it) {
+    if (it.id === 'wifi' || it.id === 'tv') return semOpcao[it.id] ? 'Esta TV não deixa abrir por aqui' : 'Aperte OK para abrir';
     var ligado = false;
     try { ligado = it.id === 'telaInicial' ? app.ehTelaInicial() : app.abrirSozinho(); } catch (e) {}
     if (ligado) return it.id === 'telaInicial' && app.sairDaTelaInicial ? 'Ligado ✓ — aperte OK para voltar à tela inicial da TV' : 'Ligado ✓';
@@ -91,6 +94,12 @@
   }
   var tentativas = {};
   function liberarSozinho(it) {
+    if (it.id === 'wifi' || it.id === 'tv') { // abre as configurações do Android (internet / TV Box)
+      var aj = '';
+      try { aj = app.abrirAjustes(it.id); } catch (e) {}
+      if (aj === 'semOpcao') { semOpcao[it.id] = true; desenharValor(it); }
+      return;
+    }
     var r = '';
     var eraInicial = false;
     try { eraInicial = it.id === 'telaInicial' && app.ehTelaInicial(); } catch (e) {}
