@@ -222,7 +222,22 @@ public class MainActivity extends Activity {
             return true;
         }
 
-        /** Desfaz o "painel como tela inicial": volta para a tela inicial normal da TV Box. */
+        /** Abre as configurações do Android: "wifi" = internet (Wi-Fi ou cabo), "tv" = configurações gerais. */
+    @JavascriptInterface
+    public String abrirAjustes(String qual) {
+        String[] acoes = "wifi".equals(qual)
+                ? new String[] { Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS }
+                : new String[] { Settings.ACTION_SETTINGS };
+        for (String a : acoes) {
+            try {
+                startActivity(new Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return "aberto";
+            } catch (Exception e) { /* tenta a próxima */ }
+        }
+        return "semOpcao";
+    }
+
+    /** Desfaz o "painel como tela inicial": volta para a tela inicial normal da TV Box. */
         @JavascriptInterface
         public String sairDaTelaInicial() {
             if (!ehTelaInicial()) return "ok";
@@ -575,11 +590,16 @@ public class MainActivity extends Activity {
                 public void onReceiveValue(String r) {
                     if ("true".equals(r)) return; // as Configurações trataram o VOLTAR
                     long agora = System.currentTimeMillis();
-                    if (agora - ultimoVoltar < 2500) {
+                    if (agora - ultimoVoltar < 2500 && new Ponte().ehTelaInicial()) {
+                        // o painel é a tela inicial: "sair" só abriria o painel de novo, então abre as configurações da TV
+                        ultimoVoltar = 0;
+                        new Ponte().abrirAjustes("tv");
+                    } else if (agora - ultimoVoltar < 2500) {
                         finish();
                     } else {
                         ultimoVoltar = agora;
-                        Toast.makeText(MainActivity.this, "Aperte VOLTAR de novo para sair", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(MainActivity.this, new Ponte().ehTelaInicial() ? "Aperte VOLTAR de novo para abrir as configurações da TV"
+                                : "Aperte VOLTAR de novo para sair", Toast.LENGTH_SHORT).show();
                     }
                 }
             });
