@@ -201,6 +201,16 @@
     var passou = (Date.now() - e.getTime()) / 60000;
     return passou >= (CFG.atrasoMin || 60) && passou <= (CFG.atrasoMaxHoras || 72) * 60;
   }
+  // Federal: a Caixa não informa a data do próximo sorteio, então o "atrasado" nunca disparava.
+  // Sem essa data, a partir do dia seguinte ao último sorteio procura também o concurso seguinte pelo número
+  // (a Caixa às vezes demora a trocar o "último resultado" mesmo com o concurso novo já publicado).
+  function semDataProxima(d) {
+    if (!d || parseData(d.proxData)) return false;
+    var u = parseData(d.data);
+    if (!u) return false;
+    var dias = (Date.now() - u.getTime()) / 86400000;
+    return dias >= 1 && dias <= 10;
+  }
   function algumAtrasado() {
     for (var i = 0; i < LISTA.length; i++) { var c = cache[LISTA[i].id]; if (c && atrasado(c.d)) return true; }
     return false;
@@ -222,14 +232,14 @@
     return p.then(null, function () { return null; });
   }
 
-  function buscarLoteria(lot) {
-    var atual = cache[lot.id] && cache[lot.id].d;
+  function buscarLoteria(lot, ref) {
+    var atual = ref || (cache[lot.id] && cache[lot.id].d);
     var pedidos = [];
     CFG.fontes.forEach(function (f) {
       if (lot.somenteFontes && lot.somenteFontes.indexOf(f.tipo) < 0) return; // ex.: a API pública não tem Loteca
       pedidos.push(pedir(f, f.url.replace('{id}', lot.id), lot));
       // se o próximo concurso já devia ter saído, pede ele diretamente pelo número
-      if (atual && f.urlConcurso && atrasado(atual)) {
+      if (atual && f.urlConcurso && (atrasado(atual) || semDataProxima(atual))) {
         pedidos.push(pedir(f, f.urlConcurso.replace('{id}', lot.id).replace('{n}', atual.concurso + 1), lot));
       }
     });
@@ -244,6 +254,9 @@
       if (melhor && !(melhor.locais && melhor.locais.length)) lista.forEach(function (d) {
         if (d && d.concurso === melhor.concurso && d.locais && d.locais.length && !(melhor.locais && melhor.locais.length)) melhor.locais = d.locais;
       });
+      // o "último resultado" que chegou já está velho (ex.: app acabou de abrir): procura o seguinte na hora
+      if (melhor && !ref && (!atual || melhor.concurso > atual.concurso) && (atrasado(melhor) || semDataProxima(melhor)))
+        return buscarLoteria(lot, melhor).then(function (d2) { return d2 && d2.concurso > melhor.concurso ? d2 : melhor; });
       return melhor;
     });
   }
