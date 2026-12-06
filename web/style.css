@@ -272,10 +272,13 @@ html, body {
 
 /* aviso "SEM INTERNET" (só aparece quando nenhuma loteria responde) */
 .sem-net {
-  position: absolute; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%);
-  display: none; z-index: 8; height: 18px; line-height: 18px; padding: 0 14px; border-radius: 9px;
-  background: rgba(170, 20, 20, 0.92); color: #fff; white-space: nowrap;
-  font: 700 11px 'Roboto Condensed', 'sans-serif-condensed', Arial, sans-serif; letter-spacing: 0.3px;
+  position: absolute; display: none; z-index: 8; height: 12px; line-height: 12px; white-space: nowrap;
+  color: rgba(255, 255, 255, 0.5);
+  font: 400 9px 'Roboto Condensed', 'sans-serif-condensed', Arial, sans-serif; letter-spacing: 0.2px;
+}
+.sem-net:before {
+  content: ''; display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+  background: rgba(230, 60, 60, 0.8); margin-right: 4px; vertical-align: 1px;
 }
 
 /* aviso de atualização do app (rodapé) */
