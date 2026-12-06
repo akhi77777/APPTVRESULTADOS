@@ -270,6 +270,14 @@ html, body {
 .cfg-amostra { font-size: 2.5vh; }
 .cfg-estado { font-size: 1.7vh; opacity: 0.8; }
 
+/* aviso "SEM INTERNET" (só aparece quando nenhuma loteria responde) */
+.sem-net {
+  position: absolute; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%);
+  display: none; z-index: 8; height: 18px; line-height: 18px; padding: 0 14px; border-radius: 9px;
+  background: rgba(170, 20, 20, 0.92); color: #fff; white-space: nowrap;
+  font: 700 11px 'Roboto Condensed', 'sans-serif-condensed', Arial, sans-serif; letter-spacing: 0.3px;
+}
+
 /* aviso de atualização do app (rodapé) */
 .atualiz {
   position: fixed; left: 50%; bottom: 2.2vh; z-index: 25; -webkit-transform: translateX(-50%); transform: translateX(-50%);
