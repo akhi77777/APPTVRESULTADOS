@@ -485,19 +485,13 @@
   // No app: primeiro pela cópia guardada na TV; se falhar, direto do Google. false = não deu.
   var fontesPedidas = {};
 
-  /* Fontes oficiais da Caixa. São proprietárias (CAIXA Std © dooType): o app NÃO guarda cópia delas
-     no GitHub. A TV baixa do próprio site da Caixa (os mesmos arquivos que o site usa) e guarda na
-     memória da TV para funcionar sem internet.
-     - CAIXA Std: a fonte das Loterias (loterias.caixa.gov.br).
-     - Caixa Display / Caixa Text: a fonte da marca nova da Caixa (Guia Básico, nov/2026).
+  /* Fonte oficial das Loterias CAIXA: CAIXA Std (© dooType, proprietária). O app NÃO guarda cópia dela
+     no GitHub. A TV baixa do próprio site de Loterias da Caixa (os mesmos arquivos que o site usa) e
+     guarda na memória da TV para funcionar sem internet.
      Cada peso: [arquivo, peso no CSS, estilo]. Só os pesos que o painel usa (400, 700, 800 e o itálico do nome). */
   var FONTES_CAIXA = {
     'CAIXA Std': { url: 'https://loterias.caixa.gov.br/Style%20Library/fonts/CAIXAStd-{p}.woff',
-      pesos: [['Regular', '400'], ['Bold', '700'], ['ExtraBold', '800'], ['ExtraBoldItalic', '800', 'italic']] },
-    'Caixa Display': { url: 'https://www.caixa.gov.br/Style%20Library/nm-fonts/CaixaDisplay/WOFF2/CaixaDisplay-{p}.woff2',
-      pesos: [['Regular', '400'], ['Medium', '500'], ['Bold', '700'], ['ExtraBold', '800']] },
-    'Caixa Text': { url: 'https://www.caixa.gov.br/Style%20Library/nm-fonts/CaixaText/WOFF2/CaixaText-{p}.woff2',
-      pesos: [['Regular', '400'], ['Medium', '500'], ['Bold', '700'], ['ExtraBold', '800']] }
+      pesos: [['Regular', '400'], ['Bold', '700'], ['ExtraBold', '800'], ['ExtraBoldItalic', '800', 'italic']] }
   };
   function baixarBinario(url) {
     return new Promise(function (ok, falha) {
