@@ -485,11 +485,20 @@
   // No app: primeiro pela cópia guardada na TV; se falhar, direto do Google. false = não deu.
   var fontesPedidas = {};
 
-  /* Fontes oficiais da Caixa (Caixa Display e Caixa Text, do Guia Básico da marca Caixa).
-     São proprietárias: o app NÃO guarda cópia delas no GitHub. A TV baixa do próprio site da Caixa
-     (como qualquer navegador que abre caixa.gov.br) e guarda na memória da TV para funcionar sem internet. */
-  var FONTES_CAIXA = { 'Caixa Display': 'CaixaDisplay', 'Caixa Text': 'CaixaText' };
-  var PESOS_CAIXA = [['Regular', '400'], ['Medium', '500'], ['Bold', '700'], ['ExtraBold', '800']];
+  /* Fontes oficiais da Caixa. São proprietárias (CAIXA Std © dooType): o app NÃO guarda cópia delas
+     no GitHub. A TV baixa do próprio site da Caixa (os mesmos arquivos que o site usa) e guarda na
+     memória da TV para funcionar sem internet.
+     - CAIXA Std: a fonte das Loterias (loterias.caixa.gov.br).
+     - Caixa Display / Caixa Text: a fonte da marca nova da Caixa (Guia Básico, nov/2026).
+     Cada peso: [arquivo, peso no CSS, estilo]. Só os pesos que o painel usa (400, 700, 800 e o itálico do nome). */
+  var FONTES_CAIXA = {
+    'CAIXA Std': { url: 'https://loterias.caixa.gov.br/Style%20Library/fonts/CAIXAStd-{p}.woff',
+      pesos: [['Regular', '400'], ['Bold', '700'], ['ExtraBold', '800'], ['ExtraBoldItalic', '800', 'italic']] },
+    'Caixa Display': { url: 'https://www.caixa.gov.br/Style%20Library/nm-fonts/CaixaDisplay/WOFF2/CaixaDisplay-{p}.woff2',
+      pesos: [['Regular', '400'], ['Medium', '500'], ['Bold', '700'], ['ExtraBold', '800']] },
+    'Caixa Text': { url: 'https://www.caixa.gov.br/Style%20Library/nm-fonts/CaixaText/WOFF2/CaixaText-{p}.woff2',
+      pesos: [['Regular', '400'], ['Medium', '500'], ['Bold', '700'], ['ExtraBold', '800']] }
+  };
   function baixarBinario(url) {
     return new Promise(function (ok, falha) {
       var x = new XMLHttpRequest();
@@ -512,18 +521,18 @@
     return b.buffer;
   }
   function carregarFonteCaixa(nome) {
-    var pasta = FONTES_CAIXA[nome];
+    var def = FONTES_CAIXA[nome];
     if (!window.FontFace || !document.fonts || !document.fonts.add) return Promise.resolve(false);
-    return Promise.all(PESOS_CAIXA.map(function (p) {
-      var url = 'https://www.caixa.gov.br/Style%20Library/nm-fonts/' + pasta + '/WOFF2/' + pasta + '-' + p[0] + '.woff2';
-      var chave = 'fonte_' + pasta + '_' + p[0], guardada = null;
+    return Promise.all(def.pesos.map(function (p) {
+      var url = def.url.replace('{p}', p[0]);
+      var chave = 'fonte_' + nome.replace(/\W/g, '') + '_' + p[0], guardada = null;
       try { guardada = localStorage.getItem(chave); } catch (e) {}
       var dados = guardada ? Promise.resolve(deTexto(guardada)) : baixarBinario(url).then(function (buf) {
         try { localStorage.setItem(chave, paraTexto(buf)); } catch (e) {}
         return buf;
       });
       return dados.then(function (buf) {
-        return new FontFace(nome, buf, { weight: p[1] }).load();
+        return new FontFace(nome, buf, { weight: p[1], style: p[2] || 'normal' }).load();
       }).then(function (f) { document.fonts.add(f); return true; }, function () {
         try { localStorage.removeItem(chave); } catch (e) {} // cópia estragada: baixa de novo na próxima vez
         return false;
