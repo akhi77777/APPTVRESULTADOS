@@ -484,9 +484,63 @@
   // Baixa a fonte e só diz "pronta" (true) quando ela realmente carregou na tela.
   // No app: primeiro pela cópia guardada na TV; se falhar, direto do Google. false = não deu.
   var fontesPedidas = {};
+
+  /* Fontes oficiais da Caixa (Caixa Display e Caixa Text, do Guia Básico da marca Caixa).
+     São proprietárias: o app NÃO guarda cópia delas no GitHub. A TV baixa do próprio site da Caixa
+     (como qualquer navegador que abre caixa.gov.br) e guarda na memória da TV para funcionar sem internet. */
+  var FONTES_CAIXA = { 'Caixa Display': 'CaixaDisplay', 'Caixa Text': 'CaixaText' };
+  var PESOS_CAIXA = [['Regular', '400'], ['Medium', '500'], ['Bold', '700'], ['ExtraBold', '800']];
+  function baixarBinario(url) {
+    return new Promise(function (ok, falha) {
+      var x = new XMLHttpRequest();
+      x.open('GET', IN_APP ? '/proxy?u=' + encodeURIComponent(url) : url, true);
+      x.responseType = 'arraybuffer';
+      x.timeout = 30000;
+      x.onload = function () { x.status === 200 && x.response && x.response.byteLength > 1000 ? ok(x.response) : falha(new Error('HTTP ' + x.status)); };
+      x.onerror = x.ontimeout = function () { falha(new Error('rede')); };
+      x.send();
+    });
+  }
+  function paraTexto(buf) {
+    var b = new Uint8Array(buf), s = '';
+    for (var i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    return btoa(s);
+  }
+  function deTexto(t) {
+    var s = atob(t), b = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    return b.buffer;
+  }
+  function carregarFonteCaixa(nome) {
+    var pasta = FONTES_CAIXA[nome];
+    if (!window.FontFace || !document.fonts || !document.fonts.add) return Promise.resolve(false);
+    return Promise.all(PESOS_CAIXA.map(function (p) {
+      var url = 'https://www.caixa.gov.br/Style%20Library/nm-fonts/' + pasta + '/WOFF2/' + pasta + '-' + p[0] + '.woff2';
+      var chave = 'fonte_' + pasta + '_' + p[0], guardada = null;
+      try { guardada = localStorage.getItem(chave); } catch (e) {}
+      var dados = guardada ? Promise.resolve(deTexto(guardada)) : baixarBinario(url).then(function (buf) {
+        try { localStorage.setItem(chave, paraTexto(buf)); } catch (e) {}
+        return buf;
+      });
+      return dados.then(function (buf) {
+        return new FontFace(nome, buf, { weight: p[1] }).load();
+      }).then(function (f) { document.fonts.add(f); return true; }, function () {
+        try { localStorage.removeItem(chave); } catch (e) {} // cópia estragada: baixa de novo na próxima vez
+        return false;
+      });
+    })).then(function (r) {
+      if (r.indexOf(true) < 0) throw new Error('fonte da Caixa não carregou');
+      return true;
+    });
+  }
+
   function carregarFonte(nome) {
     if (!nome || SISTEMA.indexOf(nome) >= 0) return Promise.resolve(true);
     if (fontesPedidas[nome]) return fontesPedidas[nome];
+    if (FONTES_CAIXA[nome]) {
+      fontesPedidas[nome] = carregarFonteCaixa(nome).then(null, function () { delete fontesPedidas[nome]; return false; });
+      return fontesPedidas[nome];
+    }
     var tentar = function (viaApp) {
       // tenta com negrito; se a fonte não tiver esses pesos, pega a versão simples
       return baixarTexto(urlFonte(nome, '400;700'), viaApp).then(null, function () { return baixarTexto(urlFonte(nome), viaApp); })
