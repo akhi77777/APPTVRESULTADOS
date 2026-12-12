@@ -33,15 +33,15 @@ window.PAINEL_CONFIG = {
     nome: 'SUA LOTÉRICA',       // use | para quebrar em 2 linhas: 'SUA|LOTÉRICA'
     subtitulo: '',              // linha pequena opcional (ex.: telefone)
     logoCaixa: true,            // mostra o logo "loterias CAIXA" embaixo do nome
-    fonte: 'Caixa Display',     // fonte da tabela (a oficial da Caixa ou qualquer fonte do Google Fonts)
-    fonteTitulos: 'Caixa Display', // fonte dos títulos dos cards
-    fonteNome: 'Caixa Display'  // fonte do nome no centro
+    fonte: 'CAIXA Std',         // fonte da tabela (a oficial das Loterias CAIXA ou qualquer fonte do Google Fonts)
+    fonteTitulos: 'CAIXA Std',  // fonte dos títulos dos cards
+    fonteNome: 'CAIXA Std'      // fonte do nome no centro
   },
 
   // Fontes que aparecem para escolher nas Configurações da TV.
-  // As duas primeiras são as fontes oficiais da Caixa (Guia Básico da marca Caixa): baixadas do site da Caixa.
-  // As outras são do Google Fonts.
-  fontesDisponiveis: ['Caixa Display', 'Caixa Text', 'Roboto Condensed', 'Roboto', 'Oswald', 'Barlow Condensed', 'Bebas Neue', 'Anton',
+  // As três primeiras são as fontes oficiais da Caixa, baixadas do próprio site da Caixa:
+  // CAIXA Std (a das Loterias) e Caixa Display / Caixa Text (marca nova da Caixa). As outras são do Google Fonts.
+  fontesDisponiveis: ['CAIXA Std', 'Caixa Display', 'Caixa Text', 'Roboto Condensed', 'Roboto', 'Oswald', 'Barlow Condensed', 'Bebas Neue', 'Anton',
     'Montserrat', 'Poppins', 'Archivo Narrow', 'Fira Sans Condensed', 'Saira Condensed', 'Rajdhani', 'Teko',
     'Exo 2', 'Ubuntu Condensed', 'Open Sans', 'Lato', 'Nunito', 'Raleway', 'Russo One', 'Kanit',
     'Titillium Web', 'Alfa Slab One', 'Righteous'],
