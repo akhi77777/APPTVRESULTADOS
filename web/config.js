@@ -39,9 +39,9 @@ window.PAINEL_CONFIG = {
   },
 
   // Fontes que aparecem para escolher nas Configurações da TV.
-  // As três primeiras são as fontes oficiais da Caixa, baixadas do próprio site da Caixa:
-  // CAIXA Std (a das Loterias) e Caixa Display / Caixa Text (marca nova da Caixa). As outras são do Google Fonts.
-  fontesDisponiveis: ['CAIXA Std', 'Caixa Display', 'Caixa Text', 'Roboto Condensed', 'Roboto', 'Oswald', 'Barlow Condensed', 'Bebas Neue', 'Anton',
+  // A primeira é a fonte oficial das Loterias CAIXA (CAIXA Std), baixada do site de Loterias da Caixa.
+  // As outras são do Google Fonts.
+  fontesDisponiveis: ['CAIXA Std', 'Roboto Condensed', 'Roboto', 'Oswald', 'Barlow Condensed', 'Bebas Neue', 'Anton',
     'Montserrat', 'Poppins', 'Archivo Narrow', 'Fira Sans Condensed', 'Saira Condensed', 'Rajdhani', 'Teko',
     'Exo 2', 'Ubuntu Condensed', 'Open Sans', 'Lato', 'Nunito', 'Raleway', 'Russo One', 'Kanit',
     'Titillium Web', 'Alfa Slab One', 'Righteous'],
