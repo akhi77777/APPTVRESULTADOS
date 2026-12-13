@@ -485,54 +485,21 @@
   // No app: primeiro pela cópia guardada na TV; se falhar, direto do Google. false = não deu.
   var fontesPedidas = {};
 
-  /* Fonte oficial das Loterias CAIXA: CAIXA Std (© dooType, proprietária). O app NÃO guarda cópia dela
-     no GitHub. A TV baixa do próprio site de Loterias da Caixa (os mesmos arquivos que o site usa) e
-     guarda na memória da TV para funcionar sem internet.
-     Cada peso: [arquivo, peso no CSS, estilo]. Só os pesos que o painel usa (400, 700, 800 e o itálico do nome). */
+  /* Fonte oficial das Loterias CAIXA: CAIXA Std (© dooType), usada sob licença da Caixa pela lotérica.
+     Os arquivos ficam na própria pasta do painel (CAIXAStd-*.ttf) e chegam à TV junto com o resto do painel.
+     Cada peso: [arquivo, peso no CSS]. Só os pesos que o painel usa (400, 700 e 800). */
   var FONTES_CAIXA = {
-    'CAIXA Std': { url: 'https://loterias.caixa.gov.br/Style%20Library/fonts/CAIXAStd-{p}.woff',
-      pesos: [['Regular', '400'], ['Bold', '700'], ['ExtraBold', '800'], ['ExtraBoldItalic', '800', 'italic']] }
+    'CAIXA Std': { arquivo: 'CAIXAStd-{p}.ttf', pesos: [['Regular', '400'], ['Bold', '700'], ['ExtraBold', '800']] }
   };
-  function baixarBinario(url) {
-    return new Promise(function (ok, falha) {
-      var x = new XMLHttpRequest();
-      x.open('GET', IN_APP ? '/proxy?u=' + encodeURIComponent(url) : url, true);
-      x.responseType = 'arraybuffer';
-      x.timeout = 30000;
-      x.onload = function () { x.status === 200 && x.response && x.response.byteLength > 1000 ? ok(x.response) : falha(new Error('HTTP ' + x.status)); };
-      x.onerror = x.ontimeout = function () { falha(new Error('rede')); };
-      x.send();
-    });
-  }
-  function paraTexto(buf) {
-    var b = new Uint8Array(buf), s = '';
-    for (var i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
-    return btoa(s);
-  }
-  function deTexto(t) {
-    var s = atob(t), b = new Uint8Array(s.length);
-    for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
-    return b.buffer;
-  }
   function carregarFonteCaixa(nome) {
     var def = FONTES_CAIXA[nome];
     if (!window.FontFace || !document.fonts || !document.fonts.add) return Promise.resolve(false);
     return Promise.all(def.pesos.map(function (p) {
-      var url = def.url.replace('{p}', p[0]);
-      var chave = 'fonte_' + nome.replace(/\W/g, '') + '_' + p[0], guardada = null;
-      try { guardada = localStorage.getItem(chave); } catch (e) {}
-      var dados = guardada ? Promise.resolve(deTexto(guardada)) : baixarBinario(url).then(function (buf) {
-        try { localStorage.setItem(chave, paraTexto(buf)); } catch (e) {}
-        return buf;
-      });
-      return dados.then(function (buf) {
-        return new FontFace(nome, buf, { weight: p[1], style: p[2] || 'normal' }).load();
-      }).then(function (f) { document.fonts.add(f); return true; }, function () {
-        try { localStorage.removeItem(chave); } catch (e) {} // cópia estragada: baixa de novo na próxima vez
-        return false;
-      });
+      try { localStorage.removeItem('fonte_CAIXAStd_' + p[0]); } catch (e) {} // cópia antiga baixada do site
+      return new FontFace(nome, 'url(' + def.arquivo.replace('{p}', p[0]) + ')', { weight: p[1] }).load()
+        .then(function (f) { document.fonts.add(f); return true; }, function () { return false; });
     })).then(function (r) {
-      if (r.indexOf(true) < 0) throw new Error('fonte da Caixa não carregou');
+      if (r.indexOf(true) < 0) throw new Error('fonte CAIXA Std não carregou');
       return true;
     });
   }
