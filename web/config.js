@@ -107,6 +107,7 @@ window.PAINEL_CONFIG = {
 
   // Cores de cada jogo tiradas do cartaz oficial "Resultados e Prêmios" da Caixa (90x53 cm, jan/2024):
   // cabecalho = faixa do nome, corpo = fundo do quadro, bola/texto = cor de destaque (a do "R$").
+  // Super Sete e Dia de Sorte: o texto é o destaque do cartaz escurecido, para ler de longe nas faixas brancas.
   loterias: {
     megasena: {
       nome: 'mega-sena', cabecalho: '#1aaf61', corpo: '#189683', bola: '#2da042', texto: '#2da042',
@@ -120,7 +121,7 @@ window.PAINEL_CONFIG = {
                'faixa3', 'faixa4', 'faixa5', 'flex', 'estimativa']
     },
     supersete: {
-      nome: 'super sete', cabecalho: '#b3db18', corpo: '#9acc37', bola: '#8bc11d', texto: '#8bc11d', brilho: '#ffffff',
+      nome: 'super sete', cabecalho: '#b3db18', corpo: '#9acc37', bola: '#8bc11d', texto: '#537411', brilho: '#ffffff',
       rotulos: ['7 ACERTOS', '6 ACERTOS', '5 ACERTOS', '4 ACERTOS', '3 ACERTOS'],
       linhas: ['concurso|data', 'proximo', 'dezenas', 'status', 'faixa0', 'faixa1', 'faixa2', 'faixa3',
                'faixa4', 'flex', 'estimativa']
@@ -133,7 +134,7 @@ window.PAINEL_CONFIG = {
                'flex', 'estimativa']
     },
     diadesorte: {
-      nome: 'dia de sorte', cabecalho: '#e4c623', corpo: '#b2b94e', bola: '#ceb00d', texto: '#ceb00d', brilho: '#ff4d1a',
+      nome: 'dia de sorte', cabecalho: '#e4c623', corpo: '#b2b94e', bola: '#ceb00d', texto: '#7c6a08', brilho: '#ff4d1a',
       rotulos: ['7 ACERTOS', '6 ACERTOS', '5 ACERTOS', '4 ACERTOS', 'MÊS DA SORTE'],
       linhas: ['concurso|data', 'proximo', 'dezenas', 'status', 'faixa0', 'faixa1', 'faixa2', 'faixa3',
                'mes', 'faixa4', 'flex', 'estimativa']
