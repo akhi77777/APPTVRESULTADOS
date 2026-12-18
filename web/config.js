@@ -105,33 +105,35 @@ window.PAINEL_CONFIG = {
     ['diadesorte', 'maismilionaria']
   ],
 
+  // Cores de cada jogo tiradas do cartaz oficial "Resultados e Prêmios" da Caixa (90x53 cm, jan/2024):
+  // cabecalho = faixa do nome, corpo = fundo do quadro, bola/texto = cor de destaque (a do "R$").
   loterias: {
     megasena: {
-      nome: 'mega-sena', cabecalho: '#07af6a', corpo: '#009e86', bola: '#209869', texto: '#0b5e49',
+      nome: 'mega-sena', cabecalho: '#1aaf61', corpo: '#189683', bola: '#2da042', texto: '#2da042',
       rotulos: ['SENA', 'QUINA', 'QUADRA'],
       linhas: ['concurso|data', 'proximo', 'dezenas', 'status', 'faixa0', 'faixa1', 'faixa2', 'flex', 'estimativa']
     },
     timemania: {
-      nome: 'timemania', cabecalho: '#fff300', corpo: '#dbd663', tituloCor: '#02a653', bola: '#00a83a', texto: '#2f6b00', brilho: '#00c853',
+      nome: 'timemania', cabecalho: '#fff200', corpo: '#ccd82d', tituloCor: '#1aaf61', bola: '#278549', texto: '#278549', brilho: '#00c853',
       rotulos: ['7 ACERTOS', '6 ACERTOS', '5 ACERTOS', '4 ACERTOS', '3 ACERTOS', 'TIME CORAÇÃO'],
       linhas: ['concurso|data', 'proximo', 'dezenas', 'status', 'time', 'faixa0', 'faixa1', 'faixa2',
                'faixa3', 'faixa4', 'faixa5', 'flex', 'estimativa']
     },
     supersete: {
-      nome: 'super sete', cabecalho: '#c2d929', corpo: '#aac85a', bola: '#7fae1c', texto: '#4b6b0c', brilho: '#ffffff',
+      nome: 'super sete', cabecalho: '#b3db18', corpo: '#9acc37', bola: '#8bc11d', texto: '#8bc11d', brilho: '#ffffff',
       rotulos: ['7 ACERTOS', '6 ACERTOS', '5 ACERTOS', '4 ACERTOS', '3 ACERTOS'],
       linhas: ['concurso|data', 'proximo', 'dezenas', 'status', 'faixa0', 'faixa1', 'faixa2', 'faixa3',
                'faixa4', 'flex', 'estimativa']
     },
     duplasena: {
-      nome: 'dupla sena', cabecalho: '#a33c4d', corpo: '#945b60', bola: '#a61324', texto: '#7a1f2c',
+      nome: 'dupla sena', cabecalho: '#992e4a', corpo: '#844663', bola: '#951f3a', texto: '#951f3a',
       rotulos: ['SENA', 'QUINA', 'QUADRA', 'TERNO', 'SENA', 'QUINA', 'QUADRA', 'TERNO'],
       linhas: ['concurso|data', 'proximo', 'rotulo:1º SORTEIO', 'dezenas', 'status', 'faixa0', 'faixa1', 'faixa2', 'faixa3',
                'rotulo:2º SORTEIO', 'dezenas2', 'status2', 'faixa4', 'faixa5', 'faixa6', 'faixa7',
                'flex', 'estimativa']
     },
     diadesorte: {
-      nome: 'dia de sorte', cabecalho: '#f0cb3c', corpo: '#c6c16e', bola: '#cb852b', texto: '#7d6a12', brilho: '#ff4d1a',
+      nome: 'dia de sorte', cabecalho: '#e4c623', corpo: '#b2b94e', bola: '#ceb00d', texto: '#ceb00d', brilho: '#ff4d1a',
       rotulos: ['7 ACERTOS', '6 ACERTOS', '5 ACERTOS', '4 ACERTOS', 'MÊS DA SORTE'],
       linhas: ['concurso|data', 'proximo', 'dezenas', 'status', 'faixa0', 'faixa1', 'faixa2', 'faixa3',
                'mes', 'faixa4', 'flex', 'estimativa']
@@ -145,7 +147,7 @@ window.PAINEL_CONFIG = {
     },
     // Loteca: aparece no lugar da Federal quando a lotérica escolhe "Quadro da Federal: Loteca" nas Configurações da TV
     loteca: {
-      nome: 'loteca', cabecalho: '#d1202a', corpo: '#e5484d', bola: '#b3141c', texto: '#9c1219',
+      nome: 'loteca', cabecalho: '#ed1c24', corpo: '#c14d5a', bola: '#d81f27', texto: '#d81f27',
       somenteFontes: ['caixa'],   // a API pública reserva não tem a Loteca
       rotulos: ['14 ACERTOS', '13 ACERTOS'],
       linhas: ['concurso|data', 'proximo',
@@ -154,24 +156,24 @@ window.PAINEL_CONFIG = {
                'status', 'faixa0', 'faixa1', 'flex', 'estimativa']
     },
     lotomania: {
-      nome: 'lotomania', cabecalho: '#f9951b', corpo: '#d9964f', bola: '#f78100', texto: '#9a5a12', brilho: '#ffffff', colunas: 5,
+      nome: 'lotomania', cabecalho: '#f68712', corpo: '#cd8433', bola: '#e07b1b', texto: '#e07b1b', brilho: '#ffffff', colunas: 5,
       rotulos: ['20 ACERTOS', '19 ACERTOS', '18 ACERTOS', '17 ACERTOS', '16 ACERTOS', '15 ACERTOS', '0 ACERTOS'],
       linhas: ['concurso|data', 'proximo', 'grade', 'status', 'faixa0', 'faixa1', 'faixa2', 'faixa3', 'faixa4',
                'faixa5', 'faixa6', 'flex', 'estimativa']
     },
     lotofacil: {
-      nome: 'lotofácil', cabecalho: '#94258e', corpo: '#854d9b', bola: '#930089', texto: '#5e2a72', colunas: 5,
+      nome: 'lotofácil', cabecalho: '#8d198f', corpo: '#753299', bola: '#791e82', texto: '#791e82', colunas: 5,
       rotulos: ['15 ACERTOS', '14 ACERTOS', '13 ACERTOS', '12 ACERTOS', '11 ACERTOS'],
       linhas: ['concurso|data', 'proximo', 'grade', 'status', 'faixa0', 'faixa1', 'faixa2', 'faixa3', 'faixa4',
                'flex', 'estimativa']
     },
     quina: {
-      nome: 'quina', cabecalho: '#005ea8', corpo: '#016ba7', bola: '#260085', texto: '#01507f',
+      nome: 'quina', cabecalho: '#1959a6', corpo: '#2269aa', bola: '#154b8d', texto: '#154b8d',
       rotulos: ['QUINA', 'QUADRA', 'TERNO', 'DUQUE'],
       linhas: ['concurso|data', 'proximo', 'dezenas', 'status', 'faixa0', 'faixa1', 'faixa2', 'faixa3', 'flex', 'estimativa']
     },
     maismilionaria: {
-      nome: '+milionária', cabecalho: '#303586', corpo: '#2e418b', bola: '#2e3192', trevo: '#00a651', texto: '#2e3a7a',
+      nome: '+milionária', cabecalho: '#2d3683', corpo: '#314f8f', bola: '#2f2a60', trevo: '#00a651', texto: '#2f2a60',
       rotulos: ['6 + 2 TREVOS', '6 + 1/0 TREVO', '5 + 2 TREVOS', '5 + 1/0 TREVO', '4 + 2 TREVOS',
                 '4 + 1/0 TREVO', '3 + 2 TREVOS', '3 + 1 TREVO', '2 + 2 TREVOS', '2 + 1 TREVO'],
       linhas: ['concurso|data', 'proximo', 'dezenas', 'trevos', 'status', 'faixa0', 'faixa1', 'faixa2', 'faixa3',
