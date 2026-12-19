@@ -419,12 +419,12 @@
       sub.appendChild(document.createTextNode(CLIENTE.subtitulo));
     }
     if (temCaixa) {
-      // imagem em logo.css: mostra só a faixa "loterias CAIXA" (544x176; faixa em x 13–528, y 98–162)
+      // imagem em logo.css: logo "loterias CAIXA" 2026 inteiro (544x185), centralizado no espaço que sobra
       var lc = el('div', 'logo-caixa logo', c);
-      var hc = h - hNome - (temSub ? 18 : 0) - 4, esc = Math.min(w / 515, hc / 64);
+      var hc = h - hNome - (temSub ? 18 : 0) - 4, esc = Math.min(w / 544, hc / 185);
       lc.style.height = hc + 'px';
-      lc.style.backgroundSize = (544 * esc) + 'px ' + (176 * esc) + 'px';
-      lc.style.backgroundPosition = ((w - 515 * esc) / 2 - 13 * esc) + 'px ' + ((hc - 64 * esc) / 2 - 98 * esc) + 'px';
+      lc.style.backgroundSize = (544 * esc) + 'px ' + (185 * esc) + 'px';
+      lc.style.backgroundPosition = ((w - 544 * esc) / 2) + 'px ' + ((hc - 185 * esc) / 2) + 'px';
     }
     ajustarNome();
   }
