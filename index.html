@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel das TVs — Loterias</title>
 <meta name="theme-color" content="#0a3d8f">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   :root { --azul: #0a3d8f; --azul2: #0d4fb8; --laranja: #f68712; --verde: #1aaf61; --vermelho: #d8302f; --cinza: #6b7280;
           --fundo: #eef2f8; --card: #fff; --borda: #dbe2ee; --texto: #1b2333; }
@@ -41,6 +42,8 @@
   .dono { font-size: 11px; border-radius: 8px; padding: 2px 7px; background: #eef2f8; color: #6b7280; }
   .dono.sua { background: #e3f6ec; color: #13804a; }
   .dono.livre { background: #fff1e0; color: #a14d00; }
+  #mapa { height: 340px; border-radius: 14px; border: 1px solid var(--borda); margin-bottom: 16px; display: none; z-index: 1; }
+  .info a { color: var(--azul2); }
   .concursos { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 14px 10px; }
   .concursos span { font-size: 12px; background: #eef2f8; border-radius: 8px; padding: 3px 7px; }
   .concursos span.atrasado { background: #fff1e0; color: #a14d00; }
@@ -86,6 +89,7 @@
       <button class="sec" data-todas="procurarAtualizacao">Procurar atualização</button>
     </div>
     <h2 id="titulo" style="display:none;font-size:17px;margin:4px 2px 12px"></h2>
+    <div id="mapa"></div>
     <div class="grade" id="lista"></div>
     <div class="vazio" id="vazio">Nenhuma TV ligada ainda. Use o código que aparece na TV.</div>
   </div>
@@ -95,6 +99,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="web/config.js"></script>
 <script>
 (function () {
@@ -264,6 +269,7 @@
       el('div', { texto: 'Último sinal: ' + hora(visto) }),
       el('div', { texto: 'Resultados buscados: ' + hora(e.ultimaOk) }),
       el('div', { texto: 'App: ' + (e.versaoApp ? 'v' + e.versaoApp : '—') + (e.tela ? ' • tela ' + e.tela : '') }),
+      lugar(e.local),
       e.semInternet ? el('div', { classe: 'alerta', texto: 'A TV está sem internet (mostrando os últimos resultados salvos)' }) : null,
       admin && !t.dono && t.codigo ? el('div', { texto: 'Código da TV: ' + t.codigo.slice(0, 4) + '-' + t.codigo.slice(4) }) : null
     ]);
@@ -303,6 +309,48 @@
     novo.appendChild(aberto ? card.querySelector('details.config') : formulario(id, cli, false));
     novo.appendChild(acoes);
     if (card) card.replaceWith(novo); else $('lista').appendChild(novo);
+    atualizarMapa();
+  }
+
+  /* ---------- cidade aproximada (pela internet) e mapa ---------- */
+  function lugar(l) {
+    if (!l || !l.cidade) return el('div', { texto: '📍 Cidade: aguardando a TV informar' });
+    var d = el('div');
+    d.appendChild(document.createTextNode('📍 '));
+    var a = el('a', { href: 'https://www.google.com/maps?q=' + l.lat + ',' + l.lon, target: '_blank', rel: 'noopener',
+      texto: l.cidade + (l.uf ? ' – ' + l.uf : '') });
+    d.appendChild(a);
+    d.appendChild(document.createTextNode(' (aproximado, pela internet' + (l.provedor ? ' • ' + l.provedor : '') + ')'));
+    return d;
+  }
+  var mapa = null, marcas = {}, tMapa;
+  function atualizarMapa() {
+    clearTimeout(tMapa);
+    tMapa = setTimeout(function () {
+      if (!window.L) return;
+      var ids = Object.keys(tvs).filter(function (id) { var l = (tvs[id].estado || {}).local; return l && typeof l.lat === 'number'; });
+      $('mapa').style.display = ids.length ? 'block' : 'none';
+      if (!ids.length) return;
+      if (!mapa) {
+        mapa = L.map('mapa', { scrollWheelZoom: false });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(mapa);
+      }
+      var novos = !Object.keys(marcas).length;
+      Object.keys(marcas).forEach(function (id) { if (ids.indexOf(id) < 0) { mapa.removeLayer(marcas[id]); delete marcas[id]; } });
+      ids.forEach(function (id) {
+        var t = tvs[id], e = t.estado || {}, l = e.local, on = e.visto && agora() - e.visto < 5 * 60000;
+        var nome = t.nome || (e.cliente && e.cliente.nome || 'TV').replace(/\|/g, ' ');
+        var txt = nome + ' — ' + l.cidade + (l.uf ? '/' + l.uf : '') + (on ? ' (ligada)' : ' (sem sinal)');
+        var cor = t.dono === (eu && eu.uid) ? '#1aaf61' : '#f68712';
+        if (!marcas[id]) marcas[id] = L.circleMarker([l.lat, l.lon], { radius: 9, weight: 2, color: '#fff', fillOpacity: .9 }).addTo(mapa);
+        marcas[id].setLatLng([l.lat, l.lon]).setStyle({ fillColor: cor }).bindTooltip(txt);
+      });
+      if (novos) {
+        var b = L.latLngBounds(ids.map(function (id) { var l = tvs[id].estado.local; return [l.lat, l.lon]; }));
+        mapa.fitBounds(b.pad(0.4), { maxZoom: 11 });
+      }
+      mapa.invalidateSize();
+    }, 300);
   }
 
   /* ---------- configurações (as mesmas da tela de Configurações da TV) ---------- */
