@@ -100,6 +100,32 @@
   }
   function codigoBonito() { return eu.codigo ? eu.codigo.slice(0, 4) + '-' + eu.codigo.slice(4) : ''; }
 
+  /* ---------------- cidade aproximada (pela internet, sem GPS) ---------------- */
+  // Uma vez por dia a TV pergunta a um serviço gratuito de onde vem a conexão. Só guarda cidade, estado,
+  // coordenadas aproximadas e o provedor (o número de IP não é enviado ao painel).
+  var IN_APP = location.hostname === 'app.local';
+  function viaApp(url) { return IN_APP ? '/proxy?u=' + encodeURIComponent(url) : url; }
+  var FONTES_LOCAL = [
+    { url: 'https://ipwho.is/?lang=pt-BR', ler: function (d) {
+      return d && d.success !== false && d.city ? { cidade: d.city, uf: d.region_code || d.region || '', pais: d.country_code || '',
+        lat: d.latitude, lon: d.longitude, provedor: (d.connection && (d.connection.isp || d.connection.org)) || '' } : null; } },
+    { url: 'https://ipapi.co/json/', ler: function (d) {
+      return d && !d.error && d.city ? { cidade: d.city, uf: d.region_code || d.region || '', pais: d.country_code || '',
+        lat: d.latitude, lon: d.longitude, provedor: d.org || '' } : null; } }
+  ];
+  function descobrirLocal(i) {
+    i = i || 0;
+    if (i >= FONTES_LOCAL.length) return;
+    if (eu.local && eu.local.ts && Date.now() - eu.local.ts < 24 * 3600000) return; // já sabe (vale por 1 dia)
+    req('GET', viaApp(FONTES_LOCAL[i].url), null, null, function (err, d) {
+      var l = err ? null : FONTES_LOCAL[i].ler(d);
+      if (!l) return descobrirLocal(i + 1);
+      l.ts = Date.now();
+      eu.local = l; gravar();
+      enviarEstado();
+    });
+  }
+
   /* ---------------- estado e foto ---------------- */
   function versaoApp() { try { return app && app.versao ? app.versao() : ''; } catch (e) { return ''; } }
   function enviarEstado() {
@@ -113,6 +139,7 @@
       ultimaOk: p.ultimaOk || null,
       concursos: p.concursos || {},
       cliente: cli,
+      local: eu.local || null,
       tela: (window.screen ? screen.width + 'x' + screen.height : '')
     });
   }
@@ -159,6 +186,7 @@
   var voltas = 0;
   function ciclo() {
     voltas++;
+    if (voltas % 4 === 1) enviarEstado();  // sinal de vida a cada ~2 min (com ou sem dono)
     banco('GET', 'tvs/' + eu.uid + '/dono', null, function (err, dono) {
       if (err) return;
       info.ligada = !!dono;
@@ -169,8 +197,8 @@
       banco('GET', 'tvs/' + eu.uid + '/nome', null, function (e, n) { if (!e) info.nome = n || ''; });
       banco('GET', 'tvs/' + eu.uid + '/config', null, function (e, c) { if (!e) aplicarConfig(c); });
       banco('GET', 'tvs/' + eu.uid + '/comando', null, function (e, c) { if (!e) executar(c); });
-      if (voltas % 4 === 1) enviarEstado();  // a cada ~2 min
       if (voltas % 10 === 2) enviarFoto();   // a cada ~5 min
+      if (voltas % 120 === 3) descobrirLocal(); // confere a cidade (no máximo 1 vez por dia)
     });
   }
 
@@ -179,6 +207,7 @@
       if (err) { setTimeout(iniciar, 120000); return; } // sem internet: tenta de novo em 2 min
       garantirCodigo(function () {
         enviarEstado();
+        descobrirLocal();
         ciclo();
         setInterval(ciclo, 30000);
       });
