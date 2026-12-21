@@ -222,7 +222,29 @@ public class MainActivity extends Activity {
             return true;
         }
 
-        /** Abre as configurações do Android: "wifi" = internet (Wi-Fi ou cabo), "tv" = configurações gerais. */
+        /** Painel externo: tira uma foto pequena da tela e devolve em window.fotoPronta(img) (JPEG em base64). */
+    @JavascriptInterface
+    public void pedirFotoTela() {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    if (web == null || web.getWidth() <= 0 || web.getHeight() <= 0) return;
+                    int w = 640, h = Math.max(1, Math.round(640f * web.getHeight() / web.getWidth()));
+                    android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.RGB_565);
+                    android.graphics.Canvas tela = new android.graphics.Canvas(bmp);
+                    tela.scale((float) w / web.getWidth(), (float) h / web.getHeight());
+                    web.draw(tela);
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 55, out);
+                    bmp.recycle();
+                    String img = "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
+                    web.evaluateJavascript("window.fotoPronta && window.fotoPronta(" + JSONObject.quote(img) + ");", null);
+                } catch (Throwable t) { /* sem foto desta vez */ }
+            }
+        });
+    }
+
+    /** Abre as configurações do Android: "wifi" = internet (Wi-Fi ou cabo), "tv" = configurações gerais. */
     @JavascriptInterface
     public String abrirAjustes(String qual) {
         String[] acoes = "wifi".equals(qual)
