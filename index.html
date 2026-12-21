@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel das TVs — Loterias</title>
+<meta name="theme-color" content="#0a3d8f">
+<style>
+  :root { --azul: #0a3d8f; --azul2: #0d4fb8; --laranja: #f68712; --verde: #1aaf61; --vermelho: #d8302f; --cinza: #6b7280;
+          --fundo: #eef2f8; --card: #fff; --borda: #dbe2ee; --texto: #1b2333; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: var(--fundo); color: var(--texto); }
+  header { background: var(--azul); color: #fff; padding: 14px 18px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; }
+  header .usuario { font-size: 13px; opacity: .85; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  button, .botao { font: inherit; border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer; background: var(--azul2); color: #fff; }
+  button.sec { background: #e7ecf5; color: var(--texto); }
+  button.perigo { background: #fbe9e9; color: var(--vermelho); }
+  button:disabled { opacity: .5; cursor: default; }
+  header button { background: rgba(255,255,255,.15); }
+  .entrar { max-width: 420px; margin: 12vh auto; background: var(--card); border-radius: 16px; padding: 28px; text-align: center; box-shadow: 0 6px 24px rgba(10,61,143,.12); }
+  .entrar h2 { margin: 0 0 8px; color: var(--azul); }
+  .entrar p { color: var(--cinza); margin: 0 0 20px; }
+  .caixa { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  .caixa h2 { font-size: 16px; margin: 0 0 12px; }
+  .linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input, select { font: inherit; padding: 9px 10px; border: 1px solid var(--borda); border-radius: 10px; background: #fff; min-width: 0; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+  .tv { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .tv .topo { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--borda); }
+  .tv .topo b { flex: 1; font-size: 16px; }
+  .ponto { width: 11px; height: 11px; border-radius: 50%; background: var(--cinza); flex: none; }
+  .ponto.on { background: var(--verde); box-shadow: 0 0 0 4px rgba(26,175,97,.18); }
+  .ponto.off { background: var(--vermelho); }
+  .foto { background: #0a1630; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; color: #9fb0cf; font-size: 13px; position: relative; }
+  .foto img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .foto .quando { position: absolute; right: 8px; bottom: 6px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 8px; }
+  .info { padding: 10px 14px; font-size: 13px; color: var(--cinza); display: grid; gap: 3px; }
+  .info .alerta { color: var(--vermelho); font-weight: 600; }
+  .concursos { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 14px 10px; }
+  .concursos span { font-size: 12px; background: #eef2f8; border-radius: 8px; padding: 3px 7px; }
+  .concursos span.atrasado { background: #fff1e0; color: #a14d00; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 14px; border-top: 1px solid var(--borda); margin-top: auto; }
+  .acoes button { padding: 7px 10px; font-size: 13px; }
+  details.config { border-top: 1px solid var(--borda); }
+  details.config summary { padding: 10px 14px; cursor: pointer; font-weight: 600; color: var(--azul2); }
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; padding: 0 14px 14px; }
+  .form label { display: grid; gap: 3px; font-size: 12px; color: var(--cinza); }
+  .form label.largo { grid-column: 1 / -1; }
+  .form .botoes { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+  .vazio { text-align: center; color: var(--cinza); padding: 30px 10px; }
+  .aviso { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #1b2333; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; display: none; z-index: 9; max-width: 92vw; }
+  .ajuda { font-size: 13px; color: var(--cinza); margin: 6px 0 0; }
+  @media (max-width: 420px) { .form { grid-template-columns: 1fr; } .grade { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Painel das TVs</h1>
+  <span class="usuario" id="usuario"></span>
+  <button id="sair" style="display:none">Sair</button>
+</header>
+<main id="app">
+  <div class="entrar" id="telaEntrar">
+    <h2>Painel de Resultados de Loterias</h2>
+    <p>Entre com a sua conta Google para ver e configurar as suas TVs.</p>
+    <button id="entrar">Entrar com Google</button>
+  </div>
+  <div id="telaPainel" style="display:none">
+    <div class="caixa">
+      <h2>Adicionar TV</h2>
+      <div class="linha">
+        <input id="codigo" placeholder="Código da TV (ex.: 4RUY-YSDF)" maxlength="9" style="flex:1 1 180px; text-transform:uppercase">
+        <input id="nomeNova" placeholder="Nome (ex.: TV do balcão)" maxlength="60" style="flex:1 1 180px">
+        <button id="adicionar">Adicionar</button>
+      </div>
+      <p class="ajuda">O código aparece na TV: segure OK por 2 segundos (ou aperte MENU) e veja a linha "Painel externo" no fim da tela de Configurações.</p>
+    </div>
+    <div class="caixa linha" id="todas" style="display:none">
+      <b style="flex:1">Todas as TVs</b>
+      <button class="sec" data-todas="atualizar">Atualizar resultados</button>
+      <button class="sec" data-todas="procurarAtualizacao">Procurar atualização</button>
+    </div>
+    <div class="grade" id="lista"></div>
+    <div class="vazio" id="vazio">Nenhuma TV ligada ainda. Use o código que aparece na TV.</div>
+  </div>
+</main>
+<div class="aviso" id="aviso"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="web/config.js"></script>
+<script>
+(function () {
+  'use strict';
+  firebase.initializeApp({
+    apiKey: 'AIzaSyCHMWutPHdje0-L7WiAzIkWwUUiLaNO5Pw',
+    authDomain: 'painel-loterias.firebaseapp.com',
+    databaseURL: 'https://painel-loterias-default-rtdb.firebaseio.com',
+    projectId: 'painel-loterias',
+    appId: '1:659192128103:web:7967aeb8cdebb94cbcaac2'
+  });
+  var auth = firebase.auth(), db = firebase.database();
+  var CFG = window.PAINEL_CONFIG || {};
+  var FONTES = CFG.fontesDisponiveis || ['CAIXA Std', 'Roboto Condensed', 'Roboto'];
+  var NOMES = {};
+  Object.keys(CFG.loterias || {}).forEach(function (k) { NOMES[k] = CFG.loterias[k].nome || k; });
+  var FUNDOS = [['luzes', 'Luzes suaves'], ['bolhas', 'Bolinhas subindo'], ['raios', 'Raios girando'], ['respirar', 'Azul pulsando'],
+    ['reflexo', 'Reflexo passando'], ['aleatorio', 'Aleatório (troca a cada 10 min)'], ['nenhum', 'Parado']];
+  var HORARIOS = [['', 'Desligada'], ['19:00-07:00', 'Das 19h às 7h'], ['20:00-07:00', 'Das 20h às 7h'], ['21:00-07:00', 'Das 21h às 7h'],
+    ['22:00-06:00', 'Das 22h às 6h'], ['23:00-06:00', 'Das 23h às 6h']];
+  var offset = 0, eu = null, tvs = {}, ouvintes = {};
+  db.ref('.info/serverTimeOffset').on('value', function (s) { offset = s.val() || 0; });
+  function agora() { return Date.now() + offset; }
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs, filhos) {
+    var e = document.createElement(tag);
+    if (attrs) for (var k in attrs) { if (k === 'texto') e.textContent = attrs[k]; else if (k === 'classe') e.className = attrs[k]; else e.setAttribute(k, attrs[k]); }
+    (filhos || []).forEach(function (f) { if (f) e.appendChild(f); });
+    return e;
+  }
+  var tAviso;
+  function aviso(t) { var a = $('aviso'); a.textContent = t; a.style.display = 'block'; clearTimeout(tAviso); tAviso = setTimeout(function () { a.style.display = 'none'; }, 3500); }
+  function ha(ms) {
+    if (!ms) return 'nunca';
+    var s = Math.max(0, Math.round((agora() - ms) / 1000));
+    if (s < 60) return 'agora';
+    if (s < 3600) return 'há ' + Math.round(s / 60) + ' min';
+    if (s < 86400) return 'há ' + Math.round(s / 3600) + ' h';
+    return 'há ' + Math.round(s / 86400) + ' dias';
+  }
+  function hora(ms) { if (!ms) return '—'; var d = new Date(ms); return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+
+  /* ---------- login ---------- */
+  $('entrar').onclick = function () {
+    var p = new firebase.auth.GoogleAuthProvider();
+    auth.signInWithPopup(p).catch(function (e) {
+      if (e && /popup/.test(e.code || '')) return auth.signInWithRedirect(p);
+      aviso('Não deu para entrar: ' + (e.message || e));
+    });
+  };
+  $('sair').onclick = function () { auth.signOut(); };
+  auth.onAuthStateChanged(function (u) {
+    eu = u;
+    Object.keys(ouvintes).forEach(function (k) { ouvintes[k](); }); ouvintes = {}; tvs = {};
+    $('lista').innerHTML = '';
+    $('telaEntrar').style.display = u ? 'none' : '';
+    $('telaPainel').style.display = u ? '' : 'none';
+    $('sair').style.display = u ? '' : 'none';
+    $('usuario').textContent = u ? (u.displayName || u.email || '') : '';
+    if (!u) return;
+    var ref = db.ref('donos/' + u.uid);
+    var cb = ref.on('value', function (s) {
+      var ids = Object.keys(s.val() || {});
+      ids.forEach(function (id) { if (!ouvintes['tv_' + id]) seguirTV(id); });
+      Object.keys(tvs).forEach(function (id) { if (ids.indexOf(id) < 0) pararTV(id); });
+      atualizarVazio();
+    }, function (e) { aviso('Erro ao ler suas TVs: ' + e.message); });
+    ouvintes.donos = function () { ref.off('value', cb); };
+  });
+  function atualizarVazio() {
+    var n = Object.keys(tvs).length;
+    $('vazio').style.display = n ? 'none' : '';
+    $('todas').style.display = n > 1 ? '' : 'none';
+  }
+
+  /* ---------- adicionar TV pelo código ---------- */
+  $('adicionar').onclick = function () {
+    var codigo = $('codigo').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    var nome = $('nomeNova').value.trim() || 'TV';
+    if (!/^[A-Z2-9]{8}$/.test(codigo)) return aviso('O código tem 8 letras/números, como 4RUY-YSDF.');
+    var b = $('adicionar'); b.disabled = true;
+    db.ref('codigos/' + codigo).once('value').then(function (s) {
+      var tv = s.val();
+      if (!tv) throw new Error('Código não encontrado. Confira na TV (ela precisa estar com internet).');
+      var up = {}; up['tvs/' + tv + '/dono'] = eu.uid; up['tvs/' + tv + '/codigoUsado'] = codigo;
+      return db.ref().update(up).then(function () {
+        return db.ref('donos/' + eu.uid + '/' + tv).set(true);
+      }).then(function () {
+        return db.ref('tvs/' + tv + '/nome').set(nome);
+      }).then(function () {
+        return db.ref('codigos/' + codigo).remove();
+      });
+    }).then(function () {
+      $('codigo').value = ''; $('nomeNova').value = '';
+      aviso('TV adicionada! Em até 1 minuto ela aparece ligada.');
+    }).catch(function (e) {
+      aviso(/PERMISSION_DENIED|permission/i.test(e.message) ? 'Essa TV já está ligada a outra conta.' : e.message);
+    }).then(function () { b.disabled = false; });
+  };
+
+  /* ---------- cada TV ---------- */
+  function seguirTV(id) {
+    var ref = db.ref('tvs/' + id);
+    var cb = ref.on('value', function (s) { tvs[id] = s.val() || {}; desenharTV(id); atualizarVazio(); },
+      function () { pararTV(id); });
+    ouvintes['tv_' + id] = function () { ref.off('value', cb); };
+  }
+  function pararTV(id) {
+    if (ouvintes['tv_' + id]) { ouvintes['tv_' + id](); delete ouvintes['tv_' + id]; }
+    delete tvs[id];
+    var c = document.querySelector('[data-tv="' + id + '"]'); if (c) c.remove();
+    atualizarVazio();
+  }
+  function comando(id, tipo) {
+    return db.ref('tvs/' + id + '/comando').set({ tipo: tipo, ts: firebase.database.ServerValue.TIMESTAMP });
+  }
+  var TEXTOS_CMD = { atualizar: 'Pedido de atualizar resultados enviado', recarregar: 'Pedido de recarregar enviado',
+    procurarAtualizacao: 'Pedido de procurar atualização enviado', foto: 'Pedido de foto enviado (chega em até 1 min)' };
+
+  function desenharTV(id) {
+    var t = tvs[id], e = t.estado || {}, cli = e.cliente || {};
+    var visto = e.visto || 0, online = visto && agora() - visto < 5 * 60000;
+    var card = document.querySelector('[data-tv="' + id + '"]');
+    var aberto = card && card.querySelector('details.config') && card.querySelector('details.config').open;
+    var novo = el('div', { classe: 'tv', 'data-tv': id });
+
+    var topo = el('div', { classe: 'topo' }, [
+      el('span', { classe: 'ponto ' + (visto ? (online ? 'on' : 'off') : '') }),
+      el('b', { texto: t.nome || 'TV' }),
+      el('span', { texto: online ? 'ligada' : (visto ? 'sem sinal ' + ha(visto) : 'aguardando'), style: 'font-size:13px;color:#6b7280' })
+    ]);
+    var foto = el('div', { classe: 'foto' });
+    if (t.foto && t.foto.img) {
+      foto.appendChild(el('img', { src: t.foto.img, alt: 'Tela da TV' }));
+      foto.appendChild(el('span', { classe: 'quando', texto: 'foto ' + ha(t.foto.ts) }));
+    } else foto.textContent = 'Sem foto ainda (precisa do app 1.0.23 ou mais novo)';
+
+    var info = el('div', { classe: 'info' }, [
+      el('div', { texto: 'Último sinal: ' + hora(visto) }),
+      el('div', { texto: 'Resultados buscados: ' + hora(e.ultimaOk) }),
+      el('div', { texto: 'App: ' + (e.versaoApp ? 'v' + e.versaoApp : '—') + (e.tela ? ' • tela ' + e.tela : '') }),
+      e.semInternet ? el('div', { classe: 'alerta', texto: 'A TV está sem internet (mostrando os últimos resultados salvos)' }) : null
+    ]);
+    var conc = el('div', { classe: 'concursos' });
+    Object.keys(e.concursos || {}).forEach(function (k) {
+      var c = e.concursos[k];
+      conc.appendChild(el('span', { classe: c.atrasado ? 'atrasado' : '', texto: (NOMES[k] || k) + ' ' + c.n + (c.atrasado ? ' ⏳' : ''),
+        title: (c.data || '') + (c.atrasado ? ' — resultado novo atrasado' : '') }));
+    });
+
+    var acoes = el('div', { classe: 'acoes' });
+    [['atualizar', 'Atualizar resultados'], ['foto', 'Tirar foto'], ['recarregar', 'Recarregar'], ['procurarAtualizacao', 'Procurar atualização']]
+      .forEach(function (a) {
+        var b = el('button', { classe: 'sec', texto: a[1] });
+        b.onclick = function () { comando(id, a[0]).then(function () { aviso(TEXTOS_CMD[a[0]]); }, function (er) { aviso(er.message); }); };
+        acoes.appendChild(b);
+      });
+    var ren = el('button', { classe: 'sec', texto: 'Renomear' });
+    ren.onclick = function () {
+      var n = prompt('Nome desta TV:', t.nome || '');
+      if (n !== null && n.trim()) db.ref('tvs/' + id + '/nome').set(n.trim().slice(0, 60));
+    };
+    var rem = el('button', { classe: 'perigo', texto: 'Remover' });
+    rem.onclick = function () {
+      if (!confirm('Remover "' + (t.nome || 'TV') + '" do painel? A TV continua funcionando; para ligar de novo, use o código dela.')) return;
+      db.ref('tvs/' + id + '/dono').remove().then(function () { return db.ref('donos/' + eu.uid + '/' + id).remove(); })
+        .then(function () { aviso('TV removida do painel.'); }, function (er) { aviso(er.message); });
+    };
+    acoes.appendChild(ren); acoes.appendChild(rem);
+
+    novo.appendChild(topo); novo.appendChild(foto); novo.appendChild(info); novo.appendChild(conc);
+    // formulário aberto: mantém o mesmo (para não apagar o que está sendo digitado quando a TV manda sinal)
+    novo.appendChild(aberto ? card.querySelector('details.config') : formulario(id, cli, false));
+    novo.appendChild(acoes);
+    if (card) card.replaceWith(novo); else $('lista').appendChild(novo);
+  }
+
+  /* ---------- configurações (as mesmas da tela de Configurações da TV) ---------- */
+  function sel(opcoes, valor) {
+    var s = el('select');
+    opcoes.forEach(function (o) { var op = el('option', { value: o[0], texto: o[1] }); if (String(o[0]) === String(valor)) op.selected = true; s.appendChild(op); });
+    return s;
+  }
+  function campo(rotulo, input, largo) { return el('label', { classe: largo ? 'largo' : '' }, [document.createTextNode(rotulo), input]); }
+  function formulario(id, cli, aberto) {
+    var det = el('details', { classe: 'config' }); if (aberto) det.open = true;
+    det.appendChild(el('summary', { texto: 'Configurações da tela' }));
+    var partes = String(cli.nome || '').split('|');
+    var nome1 = el('input', { value: partes[0] || '', maxlength: 40 });
+    var nome2 = el('input', { value: partes.slice(1).join(' '), maxlength: 40 });
+    var sub = el('input', { value: cli.subtitulo || '', maxlength: 40 });
+    var fontes = FONTES.map(function (f) { return [f, f]; });
+    var fNome = sel(fontes, cli.fonteNome || FONTES[0]), fTab = sel(fontes, cli.fonte || FONTES[0]), fTit = sel(fontes, cli.fonteTitulos || FONTES[0]);
+    var logo = sel([['true', 'Mostrar'], ['false', 'Esconder']], cli.logoCaixa === false ? 'false' : 'true');
+    var quadro = sel([['federal', 'Federal'], ['loteca', 'Loteca']], cli.quadroFederal || 'federal');
+    var brilho = sel([['true', 'Ligado'], ['false', 'Desligado']], cli.brilho === false ? 'false' : 'true');
+    var reflexo = sel([['true', 'Ligado'], ['false', 'Desligado']], cli.reflexo === false ? 'false' : 'true');
+    var fundo = sel(FUNDOS, cli.fundo || 'luzes');
+    var tp = cli.telaPreta ? cli.telaPreta.de + '-' + cli.telaPreta.ate : '';
+    var preta = sel(HORARIOS, tp);
+    function ler() {
+      var n = nome1.value.trim() || 'SUA LOTÉRICA', n2 = nome2.value.trim().replace(/\|/g, ' ');
+      // "false" = desligada (o Firebase apaga campos null, e a TV precisa receber o valor)
+      var h = preta.value ? { de: preta.value.split('-')[0], ate: preta.value.split('-')[1] } : false;
+      return { nome: n.replace(/\|/g, ' ') + (n2 ? '|' + n2 : ''), subtitulo: sub.value.trim(), fonteNome: fNome.value, fonte: fTab.value,
+        fonteTitulos: fTit.value, logoCaixa: logo.value === 'true', quadroFederal: quadro.value, brilho: brilho.value === 'true',
+        reflexo: reflexo.value === 'true', fundo: fundo.value, telaPreta: h };
+    }
+    function enviar(ids) {
+      var c = { ts: firebase.database.ServerValue.TIMESTAMP, cliente: ler() };
+      return Promise.all(ids.map(function (t) { return db.ref('tvs/' + t + '/config').set(c); }))
+        .then(function () { aviso(ids.length > 1 ? 'Enviado para ' + ids.length + ' TVs. Elas recarregam em até 1 minuto.' : 'Enviado! A TV recarrega em até 1 minuto.'); },
+          function (er) { aviso(er.message); });
+    }
+    var salvar = el('button', { texto: 'Salvar nesta TV' }); salvar.onclick = function () { enviar([id]); };
+    var todas = el('button', { classe: 'sec', texto: 'Salvar em todas as TVs' }); todas.onclick = function () {
+      if (confirm('Aplicar estas configurações em todas as suas TVs?')) enviar(Object.keys(tvs));
+    };
+    det.appendChild(el('div', { classe: 'form' }, [
+      campo('Nome da lotérica', nome1), campo('2ª linha do nome', nome2), campo('Linha pequena (opcional)', sub, true),
+      campo('Fonte do nome', fNome), campo('Fonte da tabela', fTab), campo('Fonte dos títulos', fTit), campo('Logo "loterias CAIXA"', logo),
+      campo('Quadro da Federal', quadro), campo('Brilho nas acumuladas', brilho), campo('Reflexo nos cards', reflexo),
+      campo('Fundo animado', fundo), campo('Tela preta à noite', preta),
+      el('div', { classe: 'botoes' }, [salvar, todas])
+    ]));
+    return det;
+  }
+
+  // botões "todas as TVs"
+  [].forEach.call(document.querySelectorAll('[data-todas]'), function (b) {
+    b.onclick = function () {
+      var tipo = b.getAttribute('data-todas');
+      Promise.all(Object.keys(tvs).map(function (id) { return comando(id, tipo); }))
+        .then(function () { aviso(TEXTOS_CMD[tipo] + ' para todas as TVs'); }, function (er) { aviso(er.message); });
+    };
+  });
+  // atualiza os "há X min" sem esperar a TV mandar sinal
+  setInterval(function () { Object.keys(tvs).forEach(function (id) {
+    var c = document.querySelector('[data-tv="' + id + '"]');
+    if (c && !c.querySelector('details.config[open]') && document.activeElement && !c.contains(document.activeElement)) desenharTV(id);
+  }); }, 30000);
+})();
+</script>
+</body>
+</html>
