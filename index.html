@@ -38,6 +38,9 @@
   .foto .quando { position: absolute; right: 8px; bottom: 6px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 8px; }
   .info { padding: 10px 14px; font-size: 13px; color: var(--cinza); display: grid; gap: 3px; }
   .info .alerta { color: var(--vermelho); font-weight: 600; }
+  .dono { font-size: 11px; border-radius: 8px; padding: 2px 7px; background: #eef2f8; color: #6b7280; }
+  .dono.sua { background: #e3f6ec; color: #13804a; }
+  .dono.livre { background: #fff1e0; color: #a14d00; }
   .concursos { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 14px 10px; }
   .concursos span { font-size: 12px; background: #eef2f8; border-radius: 8px; padding: 3px 7px; }
   .concursos span.atrasado { background: #fff1e0; color: #a14d00; }
@@ -82,6 +85,7 @@
       <button class="sec" data-todas="atualizar">Atualizar resultados</button>
       <button class="sec" data-todas="procurarAtualizacao">Procurar atualização</button>
     </div>
+    <h2 id="titulo" style="display:none;font-size:17px;margin:4px 2px 12px"></h2>
     <div class="grade" id="lista"></div>
     <div class="vazio" id="vazio">Nenhuma TV ligada ainda. Use o código que aparece na TV.</div>
   </div>
@@ -151,6 +155,30 @@
     $('sair').style.display = u ? '' : 'none';
     $('usuario').textContent = u ? (u.displayName || u.email || '') : '';
     if (!u) return;
+    // administrador: as regras deixam ler /tvs inteiro; então mostra todas as TVs que instalaram o app
+    var todasRef = db.ref('tvs');
+    var cbTodas = todasRef.on('value', function (s) {
+      admin = true;
+      var v = s.val() || {};
+      Object.keys(v).forEach(function (id) { tvs[id] = v[id] || {}; desenharTV(id); });
+      Object.keys(tvs).forEach(function (id) { if (!v[id]) { delete tvs[id]; var c = document.querySelector('[data-tv="' + id + '"]'); if (c) c.remove(); } });
+      ordenar(); atualizarVazio();
+    }, function () { admin = false; seguirDonos(u); });
+    ouvintes.todas = function () { todasRef.off('value', cbTodas); };
+  });
+  var admin = false;
+  // "todas as TVs" nos botões e no "Salvar em todas" = só as TVs da sua conta (nunca as de outras lotéricas)
+  function minhas() { return Object.keys(tvs).filter(function (id) { return !admin || tvs[id].dono === eu.uid; }); }
+  function ordenar() {
+    var l = $('lista'), cards = [].slice.call(l.children);
+    cards.sort(function (a, b) { return peso(b.getAttribute('data-tv')) - peso(a.getAttribute('data-tv')); });
+    cards.forEach(function (c) { l.appendChild(c); });
+  }
+  function peso(id) {
+    var t = tvs[id] || {}, v = (t.estado || {}).visto || 0;
+    return (t.dono === (eu && eu.uid) ? 2e13 : 0) + v; // primeiro as suas, depois as mais recentes
+  }
+  function seguirDonos(u) {
     var ref = db.ref('donos/' + u.uid);
     var cb = ref.on('value', function (s) {
       var ids = Object.keys(s.val() || {});
@@ -159,11 +187,13 @@
       atualizarVazio();
     }, function (e) { aviso('Erro ao ler suas TVs: ' + e.message); });
     ouvintes.donos = function () { ref.off('value', cb); };
-  });
+  }
   function atualizarVazio() {
     var n = Object.keys(tvs).length;
     $('vazio').style.display = n ? 'none' : '';
-    $('todas').style.display = n > 1 ? '' : 'none';
+    $('titulo').textContent = admin ? 'Todas as TVs com o app (' + n + ')' : '';
+    $('titulo').style.display = admin ? '' : 'none';
+    $('todas').style.display = minhas().length > 1 ? '' : 'none';
   }
 
   /* ---------- adicionar TV pelo código ---------- */
@@ -219,7 +249,9 @@
 
     var topo = el('div', { classe: 'topo' }, [
       el('span', { classe: 'ponto ' + (visto ? (online ? 'on' : 'off') : '') }),
-      el('b', { texto: t.nome || 'TV' }),
+      el('b', { texto: t.nome || cli.nome && cli.nome.replace(/\|/g, ' ') || 'TV' }),
+      admin ? el('span', { classe: 'dono ' + (t.dono === eu.uid ? 'sua' : (t.dono ? 'outra' : 'livre')),
+        texto: t.dono === eu.uid ? 'sua' : (t.dono ? 'outra conta' : 'sem dono') }) : null,
       el('span', { texto: online ? 'ligada' : (visto ? 'sem sinal ' + ha(visto) : 'aguardando'), style: 'font-size:13px;color:#6b7280' })
     ]);
     var foto = el('div', { classe: 'foto' });
@@ -232,7 +264,8 @@
       el('div', { texto: 'Último sinal: ' + hora(visto) }),
       el('div', { texto: 'Resultados buscados: ' + hora(e.ultimaOk) }),
       el('div', { texto: 'App: ' + (e.versaoApp ? 'v' + e.versaoApp : '—') + (e.tela ? ' • tela ' + e.tela : '') }),
-      e.semInternet ? el('div', { classe: 'alerta', texto: 'A TV está sem internet (mostrando os últimos resultados salvos)' }) : null
+      e.semInternet ? el('div', { classe: 'alerta', texto: 'A TV está sem internet (mostrando os últimos resultados salvos)' }) : null,
+      admin && !t.dono && t.codigo ? el('div', { texto: 'Código da TV: ' + t.codigo.slice(0, 4) + '-' + t.codigo.slice(4) }) : null
     ]);
     var conc = el('div', { classe: 'concursos' });
     Object.keys(e.concursos || {}).forEach(function (k) {
@@ -253,8 +286,12 @@
       var n = prompt('Nome desta TV:', t.nome || '');
       if (n !== null && n.trim()) db.ref('tvs/' + id + '/nome').set(n.trim().slice(0, 60));
     };
-    var rem = el('button', { classe: 'perigo', texto: 'Remover' });
-    rem.onclick = function () {
+    var rem = el('button', { classe: 'perigo', texto: t.dono === eu.uid || !admin ? 'Remover' : 'Apagar' });
+    if (admin && t.dono !== eu.uid) rem.onclick = function () {
+      if (!confirm('Apagar "' + (t.nome || cli.nome || 'TV') + '" do banco? Se a TV ainda tiver o app, ela se registra de novo sozinha com um código novo.')) return;
+      db.ref('tvs/' + id).remove().then(function () { aviso('TV apagada.'); }, function (er) { aviso(er.message); });
+    };
+    else rem.onclick = function () {
       if (!confirm('Remover "' + (t.nome || 'TV') + '" do painel? A TV continua funcionando; para ligar de novo, use o código dela.')) return;
       db.ref('tvs/' + id + '/dono').remove().then(function () { return db.ref('donos/' + eu.uid + '/' + id).remove(); })
         .then(function () { aviso('TV removida do painel.'); }, function (er) { aviso(er.message); });
@@ -307,7 +344,7 @@
     }
     var salvar = el('button', { texto: 'Salvar nesta TV' }); salvar.onclick = function () { enviar([id]); };
     var todas = el('button', { classe: 'sec', texto: 'Salvar em todas as TVs' }); todas.onclick = function () {
-      if (confirm('Aplicar estas configurações em todas as suas TVs?')) enviar(Object.keys(tvs));
+      if (confirm('Aplicar estas configurações em todas as suas TVs?')) enviar(minhas());
     };
     det.appendChild(el('div', { classe: 'form' }, [
       campo('Nome da lotérica', nome1), campo('2ª linha do nome', nome2), campo('Linha pequena (opcional)', sub, true),
@@ -323,7 +360,7 @@
   [].forEach.call(document.querySelectorAll('[data-todas]'), function (b) {
     b.onclick = function () {
       var tipo = b.getAttribute('data-todas');
-      Promise.all(Object.keys(tvs).map(function (id) { return comando(id, tipo); }))
+      Promise.all(minhas().map(function (id) { return comando(id, tipo); }))
         .then(function () { aviso(TEXTOS_CMD[tipo] + ' para todas as TVs'); }, function (er) { aviso(er.message); });
     };
   });
