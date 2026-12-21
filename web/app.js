@@ -921,6 +921,21 @@
 
   window.addEventListener('resize', escala);
 
+  // Resumo do que a TV está mostrando (usado pelo painel externo, remoto.js)
+  window.estadoPainel = function () {
+    var concursos = {};
+    LISTA.forEach(function (l) {
+      var c = cache[l.id];
+      if (c && c.d) concursos[l.id] = { n: c.d.concurso, data: c.d.data, atrasado: !!atrasado(c.d) };
+    });
+    return {
+      concursos: concursos,
+      ultimaOk: estado.ultimaOk ? estado.ultimaOk.getTime() : null,
+      semInternet: estado.falhas >= LISTA.length,
+      cliente: CLIENTE
+    };
+  };
+
   window.carregarFonte = carregarFonte; // usado pela tela de Configurações (prévia das fontes)
 
   /** Liga o painel. "cliente" = { nome, subtitulo, logoCaixa, fonte, fonteTitulos, fonteNome, corNome } */
