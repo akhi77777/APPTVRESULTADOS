@@ -197,8 +197,12 @@
     if (!cx || cx.querySelector('.cfg-remoto')) return;
     var d = document.createElement('div');
     d.className = 'cfg-dica cfg-remoto';
+    d.style.color = info.ligada ? '' : '#ffd54a'; // sem painel: destaca o código
+    d.style.fontWeight = 'bold';
     d.appendChild(document.createTextNode(window.remotoInfo()));
-    cx.appendChild(d);
+    // logo no topo da tela (embaixo do título), para não ficar escondida no fim da lista
+    var sub = cx.querySelector('.cfg-sub');
+    if (sub && sub.nextSibling) cx.insertBefore(d, sub.nextSibling); else cx.appendChild(d);
   }
   if (window.MutationObserver) new MutationObserver(linhaConfig).observe(document.body, { childList: true });
 
